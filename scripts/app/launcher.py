@@ -78,10 +78,39 @@ def unpack(h: Path) -> None:
     mark.write_text(build + "\n", encoding="utf-8")
 
 
+CLAUDE_MD = """# Lincorp Labs (from melee.exe)
+
+This folder was unpacked by melee.exe. There is no Python on this PC: the .exe is the Python. Wherever the
+melee-question skill or a doc says `python ARGS`, run `"{exe}" ARGS` instead (for example `"{exe}" -m ssbm.doctor`).
+The melee MCP tools (.mcp.json) are served by the same .exe. The user's settings are local.toml; never edit data/ or
+external/ by hand.
+"""
+
+
+def claude_files(h: Path) -> None:
+    """Let Claude Code, started in this folder, use the tools without Python: .mcp.json runs the MCP server through this
+    .exe (rewritten on every start, since the .exe may have moved), and a CLAUDE.md says so (written once, then
+    the user's). The skill itself comes in the payload (.claude/skills)."""
+    import json
+    exe = str(Path(sys.executable).resolve())
+    if not getattr(sys, "frozen", False):
+        return
+    cfg = {"mcpServers": {"melee": {"type": "stdio", "command": exe, "args": ["-m", "ssbm.mcp.server"],
+                                    "env": {"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}}}}
+    try:
+        (h / ".mcp.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        md = h / "CLAUDE.md"
+        if not md.exists() or md.read_text(encoding="utf-8").startswith("# Lincorp Labs: Notes For Claude Code"):
+            md.write_text(CLAUDE_MD.replace("{exe}", exe), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def main() -> int:
     multiprocessing.freeze_support()
     h = home()
     unpack(h)
+    claude_files(h)
     sys.path.insert(0, str(h))
     os.environ.setdefault("MELEE_APP_DIR", str(exe_dir()))
     os.environ.setdefault("PYTHONUTF8", "1")

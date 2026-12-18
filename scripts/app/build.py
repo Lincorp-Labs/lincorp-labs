@@ -50,7 +50,8 @@ def payload_files() -> list[str]:
         for d, dirs, names in os.walk(ROOT):
             dirs[:] = [x for x in dirs if x not in SKIP_DIRS and not x.startswith(".venv")]
             files += [(Path(d) / n).relative_to(ROOT).as_posix() for n in names]
-    return sorted(f for f in files if not SKIP_FILES.search(f) and not set(f.split("/")[:-1]) & SKIP_DIRS)
+    keep = [f for f in files if f.startswith(".claude/skills/")]      # the Claude Code skill (launcher.claude_files)
+    return sorted({f for f in files if not SKIP_FILES.search(f) and not set(f.split("/")[:-1]) & SKIP_DIRS} | set(keep))
 
 
 def privacy_problems(files: list[str]) -> list[str]:
