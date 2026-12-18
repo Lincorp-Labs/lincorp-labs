@@ -17,11 +17,11 @@ endorsed by or sponsored by Nintendo, HAL Laboratory or Project Slippi.
 Downloaded At Setup, Never Bundled
 ----------------------------------
 
-`python -m ssbm.doctor setup` fetches these into external/ on your PC, each under its own license, at a pinned
+`python -m ssbm.doctor setup` fetches these into external/ on your PC, each under its own terms, at a pinned
 version. None of them is redistributed here.
 
 - The Melee decompilation (github.com/doldecomp/melee): struct layouts, offsets and function names are parsed from it
-  at runtime.
+  at runtime. Upstream publishes no license; nothing of it is copied into this repository.
 - Felk's scripting build of Dolphin (github.com/Felk/dolphin, release scripting-preview4, GPL-2.0-or-later), with
   its embedded Python, used as the full emulator backend.
 - 7-Zip's standalone 7zr.exe (github.com/ip7z/7zip, LGPL), only to unpack that Dolphin release.
