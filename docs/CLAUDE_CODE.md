@@ -19,6 +19,23 @@ which tool fits which question, what each one needs set up first, the replay and
 expresses, and the traps that have produced wrong numbers before. Claude Code picks it up by itself on questions like
 "is Marth's down tilt safe on Fox's shield" or "how often do master Sheiks tech in place after a down throw".
 
+## With melee.exe, No Python
+
+The .exe serves the same tools. Open melee.exe once; it unpacks a `melee-files` folder next to itself with `.mcp.json`
+(pointing at the .exe), the skill and a CLAUDE.md. Then start Claude Code in that folder:
+
+```
+cd path\to\melee-files
+claude
+```
+
+Say yes when it asks to trust the folder and to use the `melee` server. Install Claude Code with
+`irm https://claude.ai/install.ps1 | iex` in PowerShell (it also needs Git for Windows).
+
+Claude Code can run on another provider's Anthropic-compatible gateway instead of a Claude login, by setting
+`ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` before starting it. For example, Hatz AI documents its gateway at
+`https://ai.hatz.ai/v1/anthropic` with a Hatz API key (not tested here; pick a Claude model from the list it offers).
+
 ## Before The First Question
 
 Run `python -m ssbm.doctor`. The tools answer only from what is set up on your PC: `states` needs the disc ground
