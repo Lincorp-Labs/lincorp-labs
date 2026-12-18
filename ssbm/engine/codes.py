@@ -232,9 +232,13 @@ def patches(kind: str | None) -> list[tuple[int, bytes]]:
             raise FileNotFoundError(f"the UCF codes are read from a Slippi replay, and {REFERENCE} does not exist: set "
                                     "codes_replay in local.toml (or SSBM_CODES_REPLAY) to any Slippi online game of "
                                     "yours, or SSBM_CODES=none for vanilla 1.02")
-        rep = slp.parse(REFERENCE)
+        # the code list alone (it is recorded ahead of the frames): decoding the whole game took about 2 s of every start
+        gecko = slp.peek_gecko(REFERENCE.read_bytes())
+        if gecko is None:
+            raise ValueError(f"{REFERENCE.name} carries no Gecko code list (not a Slippi online game, or recorded by "
+                             "an old Slippi version): name another replay in codes_replay")
         deny = resim.denylist() if "slippi" in kinds else {}
-        for ct, addr, code in resim.gecko_codes(rep.gecko_codes):
+        for ct, addr, code in resim.gecko_codes(gecko):
             if "slippi" not in kinds and addr not in UCF:
                 continue
             if deny.get(addr):

@@ -244,7 +244,10 @@ def measure_jab_combo(eng: Engine, fp: int, names: dict, max_gap: int = 30) -> d
 def merge_write(code: str, data: dict, sections: list[str]) -> dict:
     """Replace `sections` of data/gt/live/<code>.json with those in `data`, keep the rest."""
     path = OUT / f"{code}.json"
-    out = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    try:
+        out = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except ValueError:                           # cut off by a run that was stopped mid-write: measured again
+        out = {}
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
     for k in ("code", "character", "engine"):
         if k in data:
@@ -254,7 +257,9 @@ def merge_write(code: str, data: dict, sections: list[str]) -> dict:
             out[sec] = data[sec]
             out.setdefault("section_measured", {})[sec] = data.get("measured", stamp)
     out["measured"] = stamp
-    path.write_text(json.dumps(out, indent=1), encoding="utf-8")
+    tmp = path.with_name(path.name + ".part")    # whole or not at all: a measuring run may be stopped at any moment
+    tmp.write_text(json.dumps(out, indent=1), encoding="utf-8")
+    tmp.replace(path)
     return out
 
 
@@ -283,6 +288,7 @@ def _main(argv: list[str] | None = None) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     todo = list(codes)
     lock = threading.Lock()
+    failed: list[str] = []                       # characters that did not measure: the exit code says so
 
     def work(i: int) -> None:
         while True:
@@ -312,6 +318,7 @@ def _main(argv: list[str] | None = None) -> int:
                                               f"{len(errs)} errors (first: {errs[0][:160]})" if errs else "ok"))
                 print(f"ok   {code} {out.get('character', code):<16} {', '.join(parts)} ({time.time() - t0:.0f}s)", flush=True)
             except Exception as e:
+                failed.append(code)
                 print(f"FAIL {code}: {type(e).__name__}: {e}", flush=True)
 
     ths = [threading.Thread(target=work, args=(i,)) for i in range(max(1, args.workers))]
@@ -319,7 +326,7 @@ def _main(argv: list[str] | None = None) -> int:
         t.start()
     for t in ths:
         t.join()
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

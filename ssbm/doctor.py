@@ -15,8 +15,8 @@ Stages (the first is needed by all the others, which are independent of each oth
             at full speed (the default backend once it is built)
   replays   the replay frame cache: the MCP tools replay_sets and replay_query
 
-Nothing here writes to the ISO or to Slippi Launcher's files. setup writes local.toml (only when there is none), clones
-into external/ and generates into data/; neither folder is ever committed.
+Nothing here writes to the ISO or to Slippi Launcher's files. setup --iso sets iso_path in local.toml (made when there
+is none; its other lines are kept), clones into external/ and generates into data/; neither folder is ever committed.
 """
 from __future__ import annotations
 
@@ -142,6 +142,12 @@ def decomp_rev() -> str | None:
     mark = DECOMP / ".rev"
     if not (DECOMP / ".git").exists():
         return mark.read_text(encoding="utf-8").strip() if mark.exists() else None
+    try:        # setup's own clone is checked out at the commit itself: HEAD holds it, and no git process is started
+        head = (DECOMP / ".git" / "HEAD").read_text(encoding="ascii", errors="replace").strip()
+        if len(head) == 40 and all(c in "0123456789abcdef" for c in head):
+            return head
+    except OSError:
+        pass
     try:
         r = _run(["git", "-C", str(DECOMP), "rev-parse", "HEAD"], timeout=20)
         return r.stdout.decode().strip() if r.returncode == 0 else None
@@ -258,8 +264,9 @@ def _sim_checked(chk: Path, cmd: str) -> Item:
     if chk.exists():
         res = json.loads(chk.read_text(encoding="utf-8"))
         bad = [k for k, v in res.items() if v.get("n_diffs")]
-        return Item("sim", "sim = Dolphin", not bad, f"last check: {len(res) - len(bad)}/{len(res)} cases equal"
-                    + (f"; differ: {', '.join(bad)}" if bad else ""), "" if not bad else cmd, needed=False)
+        ok = bool(res) and not bad                   # an empty record proves nothing
+        return Item("sim", "sim = Dolphin", ok, f"last check: {len(res) - len(bad)}/{len(res)} cases equal"
+                    + (f"; differ: {', '.join(bad)}" if bad else ""), "" if ok else cmd, needed=False)
     return Item("sim", "sim = Dolphin", False, "never checked here",
                 f"{cmd}   (needs the Dolphin engine too; do not trust sim results before it says all cases match)",
                 needed=False)
@@ -309,15 +316,25 @@ def _sim() -> list[Item]:
 
 
 # ---- replays ------------------------------------------------------------------------------------------------------------
+_SET_COUNTS: dict[str, tuple[int, int, int]] = {}      # index.json path -> (mtime_ns, size, games)
+
+
 def replay_sets() -> dict[str, int]:
-    """Cached replay sets -> games, without importing numpy (as the MCP tool replay_sets counts them)."""
+    """Cached replay sets -> games, without importing numpy (as the MCP tool replay_sets counts them). An index is
+    megabytes of JSON and the app asks on every refresh, so a set's count is kept until its index file changes."""
     out = {}
     cache = DATA / "cache" / "frames"
     for d in sorted(cache.iterdir()) if cache.exists() else []:
         f = d / "index.json"
-        if f.exists():
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        hit = _SET_COUNTS.get(str(f))
+        if hit is None or hit[:2] != (st.st_mtime_ns, st.st_size):
             g = json.loads(f.read_text(encoding="utf-8")).get("games", {})
-            out[d.name.replace("__", "/")] = sum(1 for m in g.values() if not m.get("error"))
+            hit = _SET_COUNTS[str(f)] = (st.st_mtime_ns, st.st_size, sum(1 for m in g.values() if not m.get("error")))
+        out[d.name.replace("__", "/")] = hit[2]
     return out
 
 
@@ -397,16 +414,16 @@ def _say(msg: str) -> None:
 
 
 def _write_local_toml(iso: Path) -> bool:
+    """iso_path in local.toml: the file is made when there is none; in an existing one (the app wrote your character
+    there, or it was copied from local.toml.example) only that key is set, every other line stays."""
     p = REPO / "local.toml"
     if not iso.is_file():
         print(f"   {iso} does not exist")
         return False
-    if p.exists():
-        print(f'   local.toml exists: add this line to it yourself:  iso_path = "{iso.as_posix()}"')
-        return False
-    p.write_text("# local settings, never committed; local.toml.example lists every key\n"
-                 f'iso_path = "{iso.as_posix()}"\n', encoding="utf-8")
-    print(f"   wrote {p}")
+    iso = Path(os.path.abspath(iso))            # a path typed relative to this folder must hold from any other
+    new = not p.exists()
+    config.set_local("iso_path", iso.as_posix())
+    print(f"   wrote {p}" if new else f"   set iso_path in {p}")
     return True
 
 

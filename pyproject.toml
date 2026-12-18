@@ -2,7 +2,7 @@
 # finds scripts/, data/ and external/ next to the package, so only an editable install (or no install at all, run from
 # the folder) works.
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]           # the first that reads `license = "MIT"` with license-files (PEP 639)
 build-backend = "setuptools.build_meta"
 
 [project]

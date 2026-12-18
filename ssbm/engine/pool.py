@@ -184,6 +184,7 @@ class EnginePool:
         errs: list[BaseException] = []
 
         def boot(i: int) -> None:
+            eng = None
             try:
                 # draw=False: nothing to see in a hidden Null-video engine, and skipping the draw pass halves the run time
                 eng = launch_engine(spec, self.backend, name=f"search{i}", speed=0.0, video="Null", services=True,
@@ -201,6 +202,11 @@ class EnginePool:
                 self.apply_reports.append(rep)
             except BaseException as e:  # noqa: BLE001 - reported below
                 errs.append(e)
+                if eng is not None:      # launched, then failed: an engine left running at full speed holds a core
+                    try:
+                        eng.close()
+                    except Exception:  # noqa: BLE001
+                        pass
 
         ths = [threading.Thread(target=boot, args=(i,)) for i in range(self.n)]
         for t in ths:
@@ -208,7 +214,10 @@ class EnginePool:
         for t in ths:
             t.join()
         if not self.engines:
-            raise RuntimeError(f"no engine booted: {errs[:1]}")
+            raise RuntimeError(f"no engine booted: {errs[:1]}") from (errs[0] if errs else None)
+        if errs:                         # fewer engines than asked for: the pool works, more slowly
+            print(f"WARNING: {len(errs)} of {self.n} engines did not boot: {type(errs[0]).__name__}: {errs[0]}",
+                  file=sys.stderr)
         return self
 
     def _apply(self, eng: Engine, sc: dict) -> dict:
@@ -245,15 +254,23 @@ class EnginePool:
         if want != have or sc["stage"] != self.sc["stage"]:
             raise ValueError(f"reapply: {want} on {sc['stage']} is another match than {have} on {self.sc['stage']}")
         reps: list = [None] * len(self.engines)
+        errs: list = []
 
         def one(i: int, eng: Engine) -> None:
-            eng.load("boot")
-            reps[i] = self._apply(eng, sc)
+            try:
+                eng.load("boot")
+                reps[i] = self._apply(eng, sc)
+            except BaseException as e:  # noqa: BLE001 - raised below, once every engine has stopped
+                errs.append(e)
         ths = [threading.Thread(target=one, args=(i, e)) for i, e in enumerate(self.engines)]
         for t in ths:
             t.start()
         for t in ths:
             t.join()
+        if errs:
+            # a thread's failure used to die alone: the pool then took the new scenario as applied and every later run
+            # started from the previous scenario's root, with no error anywhere
+            raise errs[0]
         self.sc, self.apply_reports, self.step_ends = sc, reps, {}
         return reps
 
@@ -299,16 +316,22 @@ class EnginePool:
         facings, states) from the boot root and keeps it as the root `name`: one pool for a grid
         of setups instead of a boot per setup. Returns the apply reports."""
         reps: list = [None] * len(self.engines)
+        errs: list = []
 
         def one(i: int, eng: Engine) -> None:
-            eng.load("root")
-            reps[i] = Applier(eng, sc).apply()
-            eng.save(name)
+            try:
+                eng.load("root")
+                reps[i] = Applier(eng, sc).apply()
+                eng.save(name)
+            except BaseException as e:  # noqa: BLE001 - raised below (as add_root): else an older root of this name ran on
+                errs.append(e)
         ths = [threading.Thread(target=one, args=(i, e)) for i, e in enumerate(self.engines)]
         for t in ths:
             t.start()
         for t in ths:
             t.join()
+        if errs:
+            raise errs[0]
         return reps
 
     def drop_root(self, name: str) -> None:

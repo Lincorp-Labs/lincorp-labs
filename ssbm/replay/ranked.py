@@ -117,6 +117,23 @@ def speed(url: str) -> float | None:
         return None
 
 
+def _have(mark: Path, max_games: int) -> bool:
+    """Whether an archive's marker (.done_aN, written after a fetch) covers a request. It holds the games kept: "412"
+    after the whole archive, "partial 300" after a capped fetch, which covers only a request for no more games than
+    that. (Until 2026-12-18 a capped fetch left the same marker as a whole one, so 300 games could never be topped up
+    to 1000 or to the whole archive.)"""
+    try:
+        text = mark.read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    if not text.startswith("partial"):
+        return True
+    try:
+        return bool(max_games) and max_games <= int(text.split()[1])
+    except (IndexError, ValueError):
+        return False
+
+
 def plan(char: str, ranks: str, archives: list[int], max_games: int = 0, probe: bool = True, vs: str | None = None) -> dict:
     """What a fetch would download: per archive the bytes (the whole file, or about 1 MB a game with max_games),
     the games already here, the space on disk and a time estimate."""
@@ -125,7 +142,7 @@ def plan(char: str, ranks: str, archives: list[int], max_games: int = 0, probe: 
     for n in archives:
         if n not in all_:
             raise ValueError(f"{char}_{ranks} has no archive a{n} (it has: {', '.join('a%d' % k for k in sorted(all_))})")
-        if (DEST / f"{char}_{ranks}{'_vs_' + vs if vs else ''}" / f".done_a{n}").exists():
+        if _have(DEST / f"{char}_{ranks}{'_vs_' + vs if vs else ''}" / f".done_a{n}", max_games):
             continue
         s = all_[n]
         part = min(s["size"], max_games * MB_PER_GAME[0] * 1e6) if max_games else s["size"]
@@ -201,7 +218,7 @@ def fetch(char: str, ranks: str, archives: list[int] | None = None, max_games: i
         if s is None:
             raise ValueError(f"{char}_{ranks} has no archive a{n}")
         mark = dest / f".done_a{n}"
-        if mark.exists():
+        if _have(mark, max_games):
             say(f"{s['name']}: already here ({mark.read_text(encoding='utf-8').strip()} games)")
             continue
         t0, last, k, written, seen = time.time(), 0.0, 0, [], 0
@@ -240,7 +257,7 @@ def fetch(char: str, ranks: str, archives: list[int] | None = None, max_games: i
             res["verified"].append(s["name"])
         else:
             res["partial"].append(s["name"])
-        mark.write_text(str(k), encoding="utf-8")
+        mark.write_text(f"partial {k}" if capped else str(k), encoding="utf-8")
         res["games"] += k
         say(f"{s['name']}: {k} games" + (f" kept of {seen}" if keep is not None else "") + f", {src.n / 1e9:.2f} GB in {time.time() - t0:.0f} s"
             + (" (SHA-256 verified)" if not capped else " (a part of the archive: not hash-checked)") + " " * 12)
@@ -267,12 +284,16 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as e:
         print(e)
         return 2
-    if a.cmd == "list":
-        for s in shards(a.char):
-            print(f"{s['name']:<44} {s['size'] / 1e9:6.2f} GB")
-        return 0
-    archives = [int(x) for x in a.archives.split(",") if x]
-    p = plan(a.char, a.ranks, archives, a.max, vs=a.vs)
+    try:                                        # no connection, a mistyped rank or archive: said in a line
+        if a.cmd == "list":
+            for s in shards(a.char):
+                print(f"{s['name']:<44} {s['size'] / 1e9:6.2f} GB")
+            return 0
+        archives = [int(x.lower().removeprefix("a")) for x in a.archives.split(",") if x]
+        p = plan(a.char, a.ranks, archives, a.max, vs=a.vs)
+    except (OSError, ValueError, KeyError) as e:
+        print(f"The dataset's file list could not be read, or has no such archive: {type(e).__name__}: {e}")
+        return 1
     print(plan_text(p))
     if not p["archives"]:
         return 0

@@ -237,7 +237,8 @@ def _episodes(rows, edge, stage, oc, on, mn, me, path):
 
 def _paths(source: str, att_code: str):
     if source == "ranked":
-        return sorted((ROOT / "data/replays/ranked").glob(f"{NAME.get(att_code, att_code).upper()}_*/*.slp"))
+        from ..replay.ranked import FOLDER       # the dataset's folder names (CPTFALCON, JIGGLYPUFF, ...), not ours
+        return sorted((ROOT / "data/replays/ranked").glob(f"{FOLDER.get(att_code, att_code.upper())}_*/*.slp"))
     if source == "public":
         return sorted(p for d in (ROOT / "data/replays/public").glob("*") if d.is_dir() for p in d.glob("*.slp"))
     if source == "summit":

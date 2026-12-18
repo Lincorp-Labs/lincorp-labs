@@ -28,8 +28,22 @@ def main(argv=None) -> int:
             print(f"{n}({sig})\n  " + t["description"].replace("\n", "\n  ") + "\n")
         return 0
     if argv[0] == "call":
+        if len(argv) < 2 or argv[1] not in T.TOOLS:
+            print(f"call needs a tool name; tools: {', '.join(T.TOOLS)}", file=sys.stderr)
+            return 2
         a = argv[2] if len(argv) > 2 else "{}"
-        args = json.loads(open(a[1:], encoding="utf-8").read() if a.startswith("@") else a)
+        try:
+            if a.startswith("@"):
+                # a file written by PowerShell's > or by Notepad starts with a byte order mark, in UTF-16 or UTF-8
+                raw = open(a[1:], "rb").read()
+                a = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+            args = json.loads(a)
+            if not isinstance(args, dict):
+                raise ValueError("the arguments must be a JSON object, like {\"char\": \"Sk\"}")
+        except (OSError, ValueError) as e:
+            print(f"the arguments could not be read ({e}). PowerShell strips the quotes inside inline JSON: put the "
+                  "arguments in a file and pass @file.json, or use Git Bash.", file=sys.stderr)
+            return 2
         try:
             # compact, as the MCP server sends it: indentation was a quarter of the characters an agent read back
             print(json.dumps(T.call(argv[1], args), default=str, separators=(",", ":")))

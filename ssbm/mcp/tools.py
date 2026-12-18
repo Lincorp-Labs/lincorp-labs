@@ -915,7 +915,8 @@ def _coach(runs: list, spec: dict, vary: dict) -> dict:
 Everything is in the spec: no script or file needed. Spec:
 chars ['Sk','Fx'] (p1 = slot 0, p2 = slot 1); stage FD BF YS DL FoD PS, or PS-fire / PS-grass / PS-rock /
 PS-water (Stadium held in that transformation, Dolphin only); place [{x,y,facing,percent,jumps_used,
-state:'standing'|'crouch'|'shield'|'dash'|'run'|'airborne'|'jump'|'ledge_hang'|...}, {...}] (facing defaults toward each
+state:'standing'|'crouch'|'shield'|'grabbing'|'airborne'|'jump'|'ledge_hang'|'tumble'|'lying' (the last two on the sim
+only; any other state is refused)}, {...}] (facing defaults toward each
 other; x defaults -10 / 10). inputs [p1_steps, p2_steps]; a step is {hold:{A:true}, frames:1} or {hold:{StickY:-1},
 until:[['self','hitlag','>',0]], max:60}; pads A B X Y Z L R StickX StickY CStickX CStickY TriggerLeft TriggerRight;
 condition fields motion frame x y vx vy airborne percent hitlag hitstun shield jumps hitboxes; who self|other|p1|p2;
@@ -1119,7 +1120,12 @@ def _load_private_tools() -> None:
 def call(name: str, args: dict | None = None):
     if name not in TOOLS:
         raise KeyError(f"unknown tool {name!r}; tools: {', '.join(TOOLS)}")
-    return TOOLS[name]["fn"](**(args or {}))
+    try:
+        return TOOLS[name]["fn"](**(args or {}))
+    except SystemExit as e:
+        # the libraries under the tools leave with a message where a command line would (ssbm.replay.corpus: "no
+        # replay set 'x'"). In a tool call that ended the MCP server and the app; it is an error like any other.
+        raise LookupError(str(e) or "the tool exited") from None
 
 
 _load_private_tools()

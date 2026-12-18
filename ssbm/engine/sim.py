@@ -166,10 +166,12 @@ class SimEngine(Engine):
                 log.close()
                 raise EngineError(f"sim worker exited ({proc.returncode}): see {LOGS / logname}")
             try:
-                conn = socket.create_connection(("127.0.0.1", port), timeout=2)
+                # short tries: on Windows a connect to a port nobody listens on yet blocks for its whole timeout,
+                # and 2 s of that (plus the sleep) added about 0.4 s to every sim launch
+                conn = socket.create_connection(("127.0.0.1", port), timeout=0.25)
                 break
             except OSError:
-                time.sleep(0.2)
+                time.sleep(0.05)
         if conn is None:
             proc.kill()
             raise EngineError(f"sim worker did not listen within {timeout}s (see {LOGS / logname})")

@@ -150,13 +150,25 @@ def edgeguard_steps(char: str, which: str = "all", stages=None) -> list[Step]:
                 first = v not in eps and not any(s.module.endswith("recovery_replays") and s.args[2] == v for s in out)
                 secs = SEC["replay_lib"] + (SEC["mine_per_game"] * _games_with(v, _sets_with(v)) if first else 0)
                 out.append(Step(f"{v} recoveries (real ones, from replays) on {st}", "ssbm.analysis.recovery_replays",
-                                ["build", "--victim", v, "--stage", st, "--workers", WORKERS], secs))
+                                ["build", "--victim", v, "--stage", st, "--workers", WORKERS, "--sets", ",".join(sets)],
+                                secs))
     return out
+
+
+def similar_note(char: str) -> str:
+    """Why the pack `similar` has nothing to build for this character ('' = it has): the edgeguard tool's mode
+    `similar` answers only for the attackers it names. The pack used to build an index for any character, which the
+    tool then refused."""
+    try:
+        from ..analysis.mcp_edgeguard import BUILD
+    except Exception:  # noqa: BLE001 - a copy without the tool
+        return "this copy has no edgeguard tool"
+    return "" if char in BUILD else f"real-edgeguard search covers {' and '.join(sorted(BUILD))} only so far"
 
 
 def similar_steps(char: str) -> list[Step]:
     from ..analysis import eglib as E
-    if (E.OUT / char / "index" / "meta.json").exists():
+    if similar_note(char) or (E.OUT / char / "index" / "meta.json").exists():
         return []
     sets = _sets_with(char)
     if not sets:
@@ -220,7 +232,8 @@ def main(argv: list[str]) -> int:
     if a.cmd == "list":
         for nm in names:
             st = steps(nm, char, a.opponents, stages)
-            print(f"{nm}: {PACKS[nm][0]} for {char}: " + (f"{len(st)} steps, about {minutes(st)} min" if st else "done"))
+            none = (similar_note(char) if nm == "similar" else "") or "done"
+            print(f"{nm}: {PACKS[nm][0]} for {char}: " + (f"{len(st)} steps, about {minutes(st)} min" if st else none))
             for s in st[:6]:
                 print(f"   {s.label}")
             if len(st) > 6:

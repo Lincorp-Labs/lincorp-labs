@@ -772,7 +772,8 @@ def resolve(action, char: str, facing: int, toward: int, situation: str) -> dict
     for nm in ("fair", "bair", "uair", "dair"):
         alias[f"jump {nm}"] = f"jc {nm}"
         alias[f"{nm} oos"] = f"jc {nm}"
-    key = alias.get(key, key)
-    if key not in menu:
+    low = {k.lower(): k for k in menu}           # "up-B oos" is spelled with a capital in the menu
+    key = low.get(alias.get(key, key).lower())
+    if key is None:
         raise ValueError(f"unknown action {action!r} for {char} ({situation}); have: {', '.join(menu)}")
     return menu[key]

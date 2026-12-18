@@ -216,5 +216,7 @@ def after_hit(eng, slot: str, victim_slot: int, vp: int, code: str, pre_pad: dic
 
 @lru_cache(maxsize=None)
 def _names(code: str) -> dict[int, str]:
-    from ..replay.convert import motion_names, roster
-    return {i: n.split("_MS_")[-1] for i, n in motion_names(next(r.kind for r in roster() if r.code == code)).items()}
+    # the one table that resolves clones (ssbm.gt.live.motion_names): the converter's has no own states for Falco, Roy,
+    # Ganondorf, Pichu, Young Link and Dr. Mario, so a Falco recovery never showed its SpecialAirHi (no launch frame)
+    from ..replay.corpus import state_names
+    return state_names(code)

@@ -168,12 +168,17 @@ def _key(path: Path) -> str:
     return path.stem[:60] + "-" + hashlib.sha1(str(path).encode()).hexdigest()[:10]
 
 
+RETRY = "retry: "       # prefix of an error that is not the replay's own: never written to the index
+
+
 def _build_one(args):
     path, dest = args
     try:
         m, a = decode(path)
         np.savez_compressed(dest, **a)
         return str(path), m, None
+    except OSError as e:    # the file or the disk, not the replay (locked, full, unplugged): tried again next time
+        return str(path), None, f"{RETRY}{type(e).__name__}: {e}"
     except Exception as e:  # a corrupt or partial replay is skipped, its error kept in the index
         return str(path), None, f"{type(e).__name__}: {e}"
 
@@ -188,18 +193,23 @@ def load_index(name: str) -> dict:
 
 def _save_index(name: str, games: dict) -> None:
     f = _set_dir(name) / "index.json"
-    tmp = f.with_suffix(".tmp")
+    tmp = f.with_suffix(f".{os.getpid()}.tmp")         # a name of its own: the server, the app and a scan may all save
     tmp.write_text(json.dumps({"version": VERSION, "games": games}), encoding="utf-8")
     os.replace(tmp, f)
 
 
 def build(name: str, workers: int = 12, quiet: bool = False) -> dict:
     d = _set_dir(name)
+    files = set_files(name)                            # first: a set that does not exist leaves no cache folder
     d.mkdir(parents=True, exist_ok=True)
     games = load_index(name)
-    files = set_files(name)
     live = {str(p) for p in files}
-    for k in [k for k in games if k not in live]:      # replay gone: drop it and its arrays
+    away: tuple = ()
+    if name == "mine":      # a replay folder that is not there now (an unplugged drive) is not "every game deleted"
+        from ..config import my_replay_roots
+        away = tuple(str(r) for r in my_replay_roots() if not r.is_dir())
+    gone = [k for k in games if k not in live and not (away and k.startswith(away))]
+    for k in gone:                                     # replay gone: drop it and its arrays
         (d / (games.pop(k).get("file") or "-")).unlink(missing_ok=True)
     todo = []
     for p in files:
@@ -217,13 +227,19 @@ def build(name: str, workers: int = 12, quiet: bool = False) -> dict:
             stat = {str(p): s for p, s in todo}
             for i, (p, m, err) in enumerate(ex.map(_build_one, jobs, chunksize=4), 1):
                 s = stat[p]
+                if err and err.startswith(RETRY):
+                    games.pop(p, None)
+                    if not quiet:
+                        print(f"  {Path(p).name}: {err[len(RETRY):]} (not decoded; tried again at the next build)", flush=True)
+                    continue
                 games[p] = {"size": s.st_size, "mtime": s.st_mtime, "file": _key(Path(p)) + ".npz", **(m or {}),
                             **({"error": err} if err else {})}
                 if i % 200 == 0:
                     _save_index(name, games)
                     if not quiet:
                         print(f"  {i}/{len(todo)}  {time.time() - t0:.0f}s", flush=True)
-    _save_index(name, games)
+    if todo or gone or not (d / "index.json").exists():    # a query over a current cache writes nothing
+        _save_index(name, games)
     if not quiet:
         bad = sum(1 for g in games.values() if g.get("error"))
         print(f"{name}: done in {time.time() - t0:.0f}s ({bad} unreadable)", flush=True)

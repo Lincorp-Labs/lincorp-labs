@@ -3,7 +3,19 @@ attacker move X against defender response Y over spacings, coach-style. Engine w
 from __future__ import annotations
 
 from ..mcp.tools import B, N, S, SL, _obj, code, default_backend, tool
-from . import exchange as E
+
+
+class _Exchange:
+    """ssbm.analysis.exchange, imported at its first use. The engine modules under it read the decomp when they are
+    imported, so importing it here kept this tool from registering on a PC whose setup had not run yet, and a server
+    or app started before setup then lacked the tool until it was restarted."""
+
+    def __getattr__(self, name):
+        from . import exchange
+        return getattr(exchange, name)
+
+
+E = _Exchange()
 
 NUM_OR_LIST = {"anyOf": [N, {"type": "array", "items": N}]}
 TIMING = {"anyOf": [S, N, {"type": "array", "items": N}]}
@@ -233,6 +245,9 @@ def exchange(attacker: str, defender: str, move: str, how: str | None = None, ti
     if raw["then_steps"] is None:
         res["settings"].pop("then", None)
     return res
+
+
+SMOKE_NEEDS = ("sim",)          # scripts/mcp_smoke.py skips smoke() until the sim is built
 
 
 def smoke(check) -> None:

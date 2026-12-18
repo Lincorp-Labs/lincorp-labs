@@ -76,7 +76,7 @@ SPECIAL_NAMES = {("Fx", "Lw"): "shine", ("Fc", "Lw"): "shine", ("Fx", "N"): "las
                  ("Ms", "S"): "dancing blade", ("Fe", "S"): "dancing blade", ("Pe", "Lw"): "turnip"}
 PROJECTILE = {"Fx": "laser", "Fc": "laser", "Dr": "pill", "Mr": "fireball", "Sk": "needles", "Pe": "turnip",
               "Lk": "projectile", "Cl": "projectile", "Ss": "projectile", "Pk": "projectile", "Pc": "projectile",
-              "Ns": "projectile", "Lg": "fireball", "Yo": "egg", "Kp": "flame", "Gw": "projectile", "Pp": "projectile"}
+              "Ns": "projectile", "Lg": "fireball", "Ys": "egg", "Kp": "flame", "Gw": "projectile", "Pp": "projectile"}
 BUSY_PREFIX = ("Attack", "Special", "LandingAir", "LandingFallSpecial", "Catch", "Escape", "Rebound", "Throw", "Item",
                "Light", "Heavy", "Swing")       # the fighter's own commitment; being hit (Damage, Capture, ...) ends it
 CAUGHT = (223, 224, 225, 226, 227, 228, 231, 232, 205, 206)   # Capture* (grabbed; not CaptureCut / Jump), ShieldBreakFly/Fall

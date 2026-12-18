@@ -497,6 +497,7 @@ def _main(argv: list[str] | None = None) -> int:
     codes = [c for c in args.only.split(",") if c] or list(scn.CAST)
     q = list(codes)
     lock = threading.Lock()
+    failed: list[str] = []                       # characters that did not measure: the exit code says so
 
     def work(i: int) -> None:
         while True:
@@ -520,11 +521,13 @@ def _main(argv: list[str] | None = None) -> int:
                     print(f"FAIL {code}: none of {len(bad)} specials finished on the {backend_default()} engine, nothing "
                           f"written" + ("; they are measured on Dolphin: run with SSBM_ENGINE=dolphin"
                                         if backend_default() == "sim" else ""), flush=True)
+                    failed.append(code)
                     continue
                 merge_write(code, {"specials": res, "measured": res["measured"]}, ["specials"])
                 print(f"ok   {code}: {len(res['moves'])} specials in {time.time() - t0:.0f}s"
                       + (f"; not finished: {', '.join(bad)}" if bad else ""), flush=True)
             except Exception as e:  # noqa: BLE001
+                failed.append(code)
                 print(f"FAIL {code}: {type(e).__name__}: {e}", flush=True)
 
     ths = [threading.Thread(target=work, args=(i,)) for i in range(max(1, args.workers))]
@@ -532,7 +535,7 @@ def _main(argv: list[str] | None = None) -> int:
         t.start()
     for t in ths:
         t.join()
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

@@ -428,7 +428,7 @@ class Engine:
             patches = list(patches) + no_draw_patches()
         ddir = resolve_dolphin_dir(dolphin_dir)
         if not (ddir / "Dolphin.exe").exists():
-            raise EngineError(f"{ddir / 'Dolphin.exe'} missing: run python -m ssbm.doctor setup (Felk scripting-preview4)")
+            raise EngineError(f"{ddir / 'Dolphin.exe'} missing: run python -m ssbm.doctor setup --dolphin (Felk scripting-preview4)")
         keep = keep_jit_default() if keep_jit is None else bool(keep_jit)
         name, claim = claim_user_dir(name)
         try:
@@ -468,17 +468,26 @@ class Engine:
             env["DOLPHIN_KEEP_JIT_ON_LOAD"] = "1"
         if capture_dir:                           # felk_worker "capture": frames drawn, per run frame
             env["SSBM_CAPTURE_DIR"] = str(capture_dir)
-        log = open(user / "dolphin.log", "w", encoding="utf-8")
-        proc = subprocess.Popen(args, cwd=str(ddir), env=env, startupinfo=si,
-                                stdout=log, stderr=subprocess.STDOUT)
+        with open(user / "dolphin.log", "w", encoding="utf-8") as log:      # the child keeps its own handle
+            proc = subprocess.Popen(args, cwd=str(ddir), env=env, startupinfo=si,
+                                    stdout=log, stderr=subprocess.STDOUT)
         bind_to_this_process(proc.pid)
         if not visible:
             keep_hidden(proc)
+        deadline = time.time() + timeout
+        srv.settimeout(0.5)
         try:
-            conn, _ = srv.accept()
-        except socket.timeout:
-            proc.kill()
-            raise EngineError(f"worker did not connect within {timeout}s (see {user / 'dolphin.log'})")
+            while True:
+                try:
+                    conn, _ = srv.accept()
+                    break
+                except socket.timeout:
+                    if proc.poll() is not None:     # it stopped at start (a missing DLL, a bad image): not waited out
+                        raise EngineError(f"Dolphin exited (code {proc.returncode}) before its worker connected "
+                                          f"(see {user / 'dolphin.log'})") from None
+                    if time.time() > deadline:
+                        proc.kill()
+                        raise EngineError(f"worker did not connect within {timeout}s (see {user / 'dolphin.log'})") from None
         finally:
             srv.close()
         conn.settimeout(None)

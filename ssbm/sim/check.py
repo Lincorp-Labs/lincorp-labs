@@ -237,7 +237,11 @@ def main(names: list[str] | None = None, layout_check: bool = False, out=None, s
     e.g. the idle animation a fighter picks, ftwaitanim getAnimID's HSD_Randi)."""
     results = {}
     failed = 0
-    for c in cases():
+    every = cases()
+    unknown = [n for n in names or [] if n not in {c.name for c in every}]
+    if unknown:      # a mistyped name ran nothing, wrote an empty record and read as "all cases match"
+        raise SystemExit(f"check: no case named {', '.join(unknown)}; cases: {', '.join(c.name for c in every)}")
+    for c in every:
         if names and c.name not in names:
             continue
         d = run_case(c, "dolphin", layout_check)
@@ -264,5 +268,10 @@ def main(names: list[str] | None = None, layout_check: bool = False, out=None, s
               + (f"  layout: {len(res['layout'])} members differ, e.g. {list(res['layout'].items())[:3]}" if res.get("layout") else ""),
               flush=True)
     if out:
+        if names and out.exists():   # some cases only: the record of the others stays (it is what says the sim is proven)
+            try:
+                results = {**json.loads(out.read_text(encoding="utf-8")), **results}
+            except ValueError:
+                pass
         out.write_text(json.dumps(results, indent=1), encoding="utf-8")
     return failed

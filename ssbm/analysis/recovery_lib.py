@@ -142,8 +142,15 @@ def build(victim: str, stage_file: str = "GrNLa.dat", workers: int = 6, families
     out: list = []
     lock = threading.Lock()
     t0 = time.time()
+    errs: list = []
     with EnginePool(_scenario(victim, st, 30.0, 0.0), workers, backend="sim") as pool:
         def work(eng) -> None:
+            try:
+                _work(eng)
+            except BaseException as e:  # noqa: BLE001 - raised below: a library missing what this engine held is not kept
+                errs.append(e)
+
+        def _work(eng) -> None:
             vp = None
             while True:
                 try:
@@ -169,6 +176,8 @@ def build(victim: str, stage_file: str = "GrNLa.dat", workers: int = 6, families
             t.start()
         for t in ths:
             t.join()
+    if errs:        # until 2026-12-18 an engine's failure ended its thread alone and the rest was stored as the library
+        raise errs[0]
     out.sort(key=lambda r: (r["family"], r["start"]["dx"], r["start"]["y"], r["angle"]))
     # aim aliases: the same path from the same start (the stick deadzone) is one scenario
     seen, uniq = {}, []

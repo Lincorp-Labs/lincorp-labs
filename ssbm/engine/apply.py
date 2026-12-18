@@ -431,6 +431,10 @@ class Applier:
                 eng.run([inputs])
                 report["frames"] += 1
         for j in jobs:
+            if not j.done and not j.error:       # the frame budget ran out: the report said nothing before
+                j.error = (f"{j.player['state']['preset']}: not reached within {max_frames} frames "
+                           f"(stopped in phase {j.phase!r})")
+        for j in jobs:
             if j.player["state"]["preset"] == "ledge_hang" and ledge_grab(j.player) == "upb" and not j.error:
                 info = self._upb_regrab(j, jobs)
                 j.log.append({"upb": info})

@@ -89,12 +89,7 @@ def run_module(mod: str, *args: str, env: dict | None = None, stop_at: str | Non
 def set_local(key: str, value) -> None:
     """key = "value" (or a list of strings) in local.toml (the app's own settings file next to its data; never committed
     anywhere)."""
-    p = config.REPO / "local.toml"
-    line = f"{key} = {json.dumps(value)}" if isinstance(value, list) else f'{key} = "{value}"'
-    text = p.read_text(encoding="utf-8") if p.exists() else "# local settings of this PC\n"
-    pat = re.compile(r"(?m)^\s*" + re.escape(key) + r"\s*=.*$")
-    text = pat.sub(lambda m: line, text) if pat.search(text) else text.rstrip("\n") + "\n" + line + "\n"
-    p.write_text(text, encoding="utf-8")
+    config.set_local(key, value)
 
 
 # ---- parsing what the user types at a prompt ------------------------------------------------------------------------
@@ -218,6 +213,7 @@ class App:
             games = sorted(config._slippi_dir().rglob("*.slp"), key=lambda p: p.stat().st_mtime, reverse=True)[:6]
         except OSError:
             games = []
+        old = codes.REFERENCE
         for g in games:
             codes.REFERENCE = g
             codes._cache.clear()
@@ -228,6 +224,8 @@ class App:
             set_local("codes_replay", g.as_posix())
             out(f"(UCF codes are read from your Slippi game {g.name}.)")
             return
+        codes.REFERENCE = old                    # none of them: not left pointing at the last game tried
+        codes._cache.clear()
         os.environ["SSBM_CODES"] = codes.DEFAULT = "green,vsync"
         out("(No Slippi online replay found to read the UCF codes from: the engine runs without UCF, which only "
             "changes dashback and shield drop. To use UCF, play one Slippi online game or set codes_replay in "
@@ -744,7 +742,10 @@ class App:
             out("I did not recognise an opponent. Cancelled.")
             return False
         f = config.DATA / "app" / "matchup" / f"{self.main}_{opp}.json"
-        done = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        try:
+            done = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        except ValueError:                           # cut off while it was being written: measured again
+            done = {}
         tasks = I.matchup_tasks(self.main, opp)
         todo = [t for t in tasks if f"{t[0]}/{t[1]}" not in done]
         if show_only and todo:
@@ -766,7 +767,9 @@ class App:
                     continue
                 done[f"{sec}/{key}"] = {"a": a, "r": json.loads(json.dumps(r, default=str))}
                 f.parent.mkdir(parents=True, exist_ok=True)
-                f.write_text(json.dumps(done), encoding="utf-8")
+                tmp = f.with_suffix(".json.part")        # whole or not at all: the window can be closed at any moment
+                tmp.write_text(json.dumps(done), encoding="utf-8")
+                tmp.replace(f)
                 who = "your" if a["attacker"] == self.main else "their"
                 out(f"  {n}/{len(todo)}  {who} {key}: " + ", ".join(str(x) for x in say.matchup_row(sec, a, r)[1:] if x))
         for v in done.values():                       # JSON turned the sweep's distances into strings
@@ -862,7 +865,7 @@ class App:
         fast = self.can_build_sim()
         out("Setting up: the decompilation's names (5 MB download), game data from your disc, and the Dolphin engine "
             "(24 MB download)" + (", then the fast engine, built on this PC (a portable compiler, 78 MB, and the "
-                                  "engine's source, 3 MB; about 450 MB on disk). About 10 minutes in all, most of it "
+                                  "engine's source, 3 MB; about 550 MB on disk). About 10 minutes in all, most of it "
                                   "the build." if fast else ". This takes a few minutes."))
         if C.current.get().pipe:             # no terminal: the doctor prints and starts children, so it is one itself
             run_module("ssbm.doctor", "setup", *(["--iso", iso] if iso else []), "--dolphin",
@@ -894,7 +897,9 @@ class App:
             more = "" if st else ", already built"
             if name == "similar" and not st and not P.similar_steps(code) and not self.sets:
                 more = ", needs a replay set first (Setup: download ranked games)"
-            opts.append((f"{label}: " + (f"{len(st)} steps, about {P.minutes(st)} min" if st else "done") + more,
+            note = P.similar_note(code) if name == "similar" else ""
+            opts.append((f"{label}: " + (f"not for {L.char_name(code)} yet ({note})" if note else
+                                         (f"{len(st)} steps, about {P.minutes(st)} min" if st else "done") + more),
                          (name, st)))
         pick = self.menu(f"Analysis packs for {L.char_name(code)}", opts)
         if pick is None:
@@ -933,12 +938,16 @@ class App:
         except Exception as e:  # noqa: BLE001 - no connection, or the dataset moved
             out(f"The dataset's file list could not be read ({type(e).__name__}: {e}). Nothing was downloaded.")
             return
-        if not plans[0]["archives"]:
+        todo = [(size, p) for size, p in zip(sizes, plans) if p["archives"]]     # a size that is here already is not offered
+        if not todo:
             out(f"The first archive of {name} is already on this PC.")
         else:
+            if len(todo) < len(sizes):
+                out("Some of these games are here already. A larger download reads the archive again from its start "
+                    "and keeps the games you have.")
             bps = plans[0]["download_bytes"] / plans[0]["seconds"] if plans[0].get("seconds") else None
             opts = []
-            for size, p in zip(sizes, plans):
+            for size, p in todo:
                 t = f", about {max(1, round(p['download_bytes'] / bps / 60))} min" if bps else ""
                 opts.append((f"{size[0]}: {p['download_bytes'] / 1e9:.1f} GB to download{t}, "
                              f"{p['disk_bytes'] / 1e9:.1f} GB on disk", size))
@@ -1053,7 +1062,7 @@ class App:
             return
         out("The fast engine (melee-sim-light) runs the game's own logic without an emulator: answers come in "
             "seconds and frame data for all characters takes minutes. Building it downloads a portable compiler "
-            "(78 MB) and the engine's source (3 MB), takes about 5 minutes and 450 MB of disk. Nothing is installed "
+            "(78 MB) and the engine's source (3 MB), takes about 5 minutes and 550 MB of disk. Nothing is installed "
             "outside this folder.")
         if yes("Build it now?"):
             if C.current.get().pipe:

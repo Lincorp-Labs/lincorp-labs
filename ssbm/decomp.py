@@ -16,6 +16,16 @@ from .config import DECOMP
 SRC = DECOMP / "src"
 FT = SRC / "melee" / "ft"
 
+def read_source(path: Path) -> str:
+    """A file of the decomp clone as text. Before setup there is no clone, and the engine modules read it when they
+    are imported: the error then names the fix instead of a header file nobody has heard of."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise FileNotFoundError(f"{path} is missing: the decompilation's source is not fetched yet (or not at the "
+                                "tested commit). Run: python -m ssbm.doctor setup") from None
+
+
 _ENUM = re.compile(r"typedef\s+enum\s+(\w+)\s*\{(.*?)\}\s*(\w+)\s*;", re.S)
 _TOKEN = re.compile(r"^[\w\s+\-<>|()xXa-fA-F]*$")
 
@@ -55,7 +65,7 @@ def parse_enums(text: str, known: dict[str, int] | None = None) -> dict[str, dic
 
 @lru_cache(maxsize=None)
 def common_motion_states() -> dict[str, int]:
-    text = (FT / "kinds" / "ftCommon" / "forward.h").read_text(encoding="utf-8")
+    text = read_source(FT / "kinds" / "ftCommon" / "forward.h")
     enums = parse_enums(text)
     for name, members in enums.items():
         if "ftCo_MS_Count" in members:
@@ -65,7 +75,7 @@ def common_motion_states() -> dict[str, int]:
 
 @lru_cache(maxsize=None)
 def fighter_kinds() -> dict[str, int]:
-    text = (FT / "forward.h").read_text(encoding="utf-8")
+    text = read_source(FT / "forward.h")
     return parse_enums(text)["FighterKind"]
 
 
@@ -73,7 +83,7 @@ def fighter_kinds() -> dict[str, int]:
 def _all_fighter_enums() -> dict[str, dict[str, dict[str, int]]]:
     """Enums of every kinds/*/forward.h, resolving cross-references (e.g. ftCo_SM_Count,
     Crazy Hand's use of ftMh_MS_Count) by retrying until no file makes progress."""
-    common_text = (FT / "kinds" / "ftCommon" / "forward.h").read_text(encoding="utf-8")
+    common_text = read_source(FT / "kinds" / "ftCommon" / "forward.h")
     known: dict[str, int] = {}
     common = parse_enums(common_text, known)
     for members in common.values():

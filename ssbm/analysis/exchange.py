@@ -340,13 +340,18 @@ class Bench:
     def root(self, dist: float, facing: int, preset: str, pct: float, x0: float = 0.0, y0: float = 0.0) -> str:
         name = f"x{dist:g}f{facing}{preset}p{pct:g}at{x0:g},{y0:g}"
         if name not in self.roots:
-            if len(self.roots) > 400:
-                for r in self.roots:
-                    self.pool.drop_root(r)
-                self.roots.clear()
             self.pool.add_scenario_root(name, _scenario(self.a, self.d, self.stage, dist, facing, preset, pct, x0, y0))
             self.roots.add(name)
         return name
+
+    def trim(self) -> None:
+        """Drop the kept roots once there are many: between calls only. (Until 2026-12-18 root() itself dropped them
+        all at 400, in the middle of a call that had already handed out roots: the engine then met a name it no
+        longer held, a KeyError on about every third call of a kept bench.)"""
+        if len(self.roots) > 400:
+            for r in self.roots:
+                self.pool.drop_root(r)
+            self.roots.clear()
 
     def run(self, jobs: list[tuple], horizon: int = H) -> dict:
         """jobs [(key, root, att_steps, def_steps[, horizon])] -> key -> (att rows, def rows, extras rows, step_ends).
@@ -506,6 +511,7 @@ def exchange(attacker: str, defender: str, move: str, how: str | None = None, ti
         return Variant(d, k, facing, air_move(move, facing, how, k, fastfall, drift, y0), "air", lcancel)
 
     b = bench(attacker, defender, stage_dat, backend, workers)
+    b.trim()
     sub = {r: (list(BEST_DI) if r == "best_di" else [r]) for r in responses}
     resp_all = sorted({x for v in sub.values() for x in v})
     cells = []          # (resp, pct, d, k)

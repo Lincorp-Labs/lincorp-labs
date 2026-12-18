@@ -38,7 +38,7 @@ def payload() -> Path:
 def _writable(d: Path) -> bool:
     try:
         d.mkdir(parents=True, exist_ok=True)
-        t = d / ".write-test"
+        t = d / f".write-test-{os.getpid()}"    # a name of its own: two starts at once must not delete each other's
         t.write_text("x", encoding="utf-8")
         t.unlink()
         return True
@@ -58,7 +58,8 @@ def home() -> Path:
 
 def unpack(h: Path) -> None:
     """Copy the code out of the .exe when this .exe's build differs from what is in the folder. Only code folders are
-    replaced; data/, external/, local.toml and an existing NOTES.md are never touched."""
+    replaced; data/, external/, local.toml and an existing NOTES.md are never touched, and .claude (the skill) is
+    copied over what is there, so Claude Code's own settings in it stay."""
     src = payload()
     build = (src / "BUILD").read_text(encoding="utf-8").strip()
     mark = h / "BUILD"
@@ -68,9 +69,9 @@ def unpack(h: Path) -> None:
     for p in src.iterdir():
         dst = h / p.name
         if p.is_dir():
-            if dst.exists():
+            if dst.exists() and p.name != ".claude":
                 shutil.rmtree(dst)
-            shutil.copytree(p, dst)
+            shutil.copytree(p, dst, dirs_exist_ok=True)
         elif p.name == "NOTES.md" and dst.exists():
             continue
         elif p.name != "BUILD":
@@ -89,8 +90,8 @@ external/ by hand.
 
 def claude_files(h: Path) -> None:
     """Let Claude Code, started in this folder, use the tools without Python: .mcp.json runs the MCP server through this
-    .exe (rewritten on every start, since the .exe may have moved), and a CLAUDE.md says so (written once, then
-    the user's). The skill itself comes in the payload (.claude/skills)."""
+    .exe (checked on every start and rewritten when it differs, since the .exe may have moved), and a CLAUDE.md says
+    so (written once, then the user's). The skill itself comes in the payload (.claude/skills)."""
     import json
     exe = str(Path(sys.executable).resolve())
     if not getattr(sys, "frozen", False):
@@ -98,7 +99,11 @@ def claude_files(h: Path) -> None:
     cfg = {"mcpServers": {"melee": {"type": "stdio", "command": exe, "args": ["-m", "ssbm.mcp.server"],
                                     "env": {"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}}}}
     try:
-        (h / ".mcp.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        mcp, text = h / ".mcp.json", json.dumps(cfg, indent=2) + "\n"
+        # every child process (python -m ..., each sim worker) comes through here too: writing only a changed file
+        # keeps them from emptying it under a Claude Code that is reading it
+        if not mcp.exists() or mcp.read_text(encoding="utf-8") != text:
+            mcp.write_text(text, encoding="utf-8")
         md = h / "CLAUDE.md"
         if not md.exists() or md.read_text(encoding="utf-8").startswith("# Lincorp Labs: Notes For Claude Code"):
             md.write_text(CLAUDE_MD.replace("{exe}", exe), encoding="utf-8")
@@ -108,7 +113,10 @@ def claude_files(h: Path) -> None:
 
 def main() -> int:
     multiprocessing.freeze_support()
-    h = home()
+    h = Path(os.path.abspath(home()))
+    # the children this process starts (python -m ..., sim workers, the file dialog) run with another working
+    # directory and often several at once: they take this folder as given, without probing or resolving it again
+    os.environ["MELEE_HOME"] = str(h)
     unpack(h)
     claude_files(h)
     sys.path.insert(0, str(h))

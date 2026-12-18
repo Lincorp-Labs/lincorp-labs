@@ -790,7 +790,7 @@ function wizard() {
     } else {
       const fast = st.can_build_sim;
       panel.append(h("p", { text: "One button does the rest: the decompilation's names (5 MB download), game data read from your disc image, and the Dolphin engine (24 MB download)"
-        + (fast ? ", then the fast engine, built on this PC (a portable compiler, 78 MB, and the engine's source, 3 MB; about 450 MB on disk). About 10 minutes in all, most of it the build." : ". This takes a few minutes.") }));
+        + (fast ? ", then the fast engine, built on this PC (a portable compiler, 78 MB, and the engine's source, 3 MB; about 550 MB on disk). About 10 minutes in all, most of it the build." : ". This takes a few minutes.") }));
       const gap = st.hints.gt || st.hints.dolphin;
       // the gap in the doctor's own words; what follows " -> " there is the command line fix, which Retry is here
       if (gap && S.wizardTried) panel.append(h("div", { class: "gap" }, h("b", { text: "Not complete yet. " }), gap.split(" -> ")[0]));

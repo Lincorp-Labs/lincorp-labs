@@ -56,7 +56,11 @@ class DiscImage:
                 elif flag != 0:
                     raise ValueError(f"bad CISO map byte {flag:#x} at block {i}")
             self._nblocks_virtual = max(self._stored) + 1 if self._stored else 0
-        self._parse_header()
+        try:
+            self._parse_header()
+        except BaseException:                    # not a disc image: the file is not kept open (Windows locks it)
+            self._f.close()
+            raise
         self._files: dict[str, FileEntry] | None = None
 
     # ---- raw access -------------------------------------------------------
@@ -94,11 +98,11 @@ class DiscImage:
     # ---- header / filesystem ----------------------------------------------
     def _parse_header(self) -> None:
         boot = self.read(0, 0x440)
+        magic = struct.unpack(">I", boot[0x1C:0x20])[0]
+        if magic != GCM_MAGIC:                   # checked first: another kind of file has no ASCII game id to decode
+            raise ValueError(f"not a GameCube image (magic {magic:#010x})")
         self.game_id = boot[0:6].decode("ascii")
         self.revision = boot[7]
-        magic = struct.unpack(">I", boot[0x1C:0x20])[0]
-        if magic != GCM_MAGIC:
-            raise ValueError(f"not a GameCube image (magic {magic:#010x})")
         self.name = boot[0x20:0x60].split(b"\0", 1)[0].decode("shift_jis", "replace")
         self.dol_offset, self.fst_offset, self.fst_size = struct.unpack(">III", boot[0x420:0x42C])
 

@@ -20,8 +20,10 @@ Steps are the worker's step programs (ssbm.engine.worker_core): {"pad": {...}, "
 (motion, frame, x, y, vx, vy, airborne, percent, hitlag, hitstun, shield, jumps, hitboxes, ...). Pads: A B X Y Z L R,
 StickX/StickY/CStickX/CStickY in [-1, 1] (exact in-game values: ssbm.engine.pad.stick), TriggerLeft/TriggerRight.
 A fighter without a program gets no input from the first frame (a crouch preset stands up, a shield drops): hold
-what the preset needs. Presets for state=: ssbm.scenario.PRESETS (standing, crouch, shield, dash, run, landing, lying, teeter, airborne, jump,
-double_jump, tumble, helpless, ledge_hang, grabbing). Stages: FD BF YS DL FoD PS or the .dat name.
+what the preset needs. Presets for state=: the ones the applier places (ssbm.engine.apply: standing, crouch, shield,
+grabbing, airborne, jump, ledge_hang; tumble and lying on the sim, which has the game-side services they need). Any
+other name of ssbm.scenario.PRESETS (dash, run, landing, teeter, ...) is refused by place() instead of being placed
+as something else. Stages: FD BF YS DL FoD PS or the .dat name.
 
 Inputs and readers that are easy to get wrong (each one has produced a wrong answer before) live here:
 oos("jump" | "upb" | "grab" | "drop" | "release", then=pad, delay=d) out of a held shield, aerial(name, facing),
@@ -214,7 +216,9 @@ class Scene:
             players.append({"port": i + 1, "character": code, **d})
         sc = scn.normalize({"name": "quick", "stage": self.stage, "players": players})
         rep = Applier(self.eng, sc).apply()
-        errs = [p.get("error") for p in rep["players"] if p.get("error")]
+        # a warning is a fighter that was not placed as asked (a preset the applier has not got is "placed as
+        # airborne"): running on from there answered another question than the one put
+        errs = [p.get("error") for p in rep["players"] if p.get("error")] + list(rep.get("warnings") or [])
         if errs:
             raise RuntimeError(f"place: {errs}")
         self._n += 1

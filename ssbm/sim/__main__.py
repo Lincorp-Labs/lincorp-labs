@@ -92,7 +92,9 @@ def main(argv: list[str] | None = None) -> int:
             except native.NativeError as e:
                 print(f"native sim: {e}", file=sys.stderr)
                 return 1
-    repo = "/mnt/c" + str(REPO).replace("\\", "/")[2:]
+    import shlex
+    p = REPO.as_posix()                      # "D:/My Games/x" -> '/mnt/d/My Games/x', quoted for bash (not always C:)
+    repo = shlex.quote(f"/mnt/{p[0].lower()}{p[2:]}")
     if a.cmd == "build":
         # build.sh's switch MSL_OWN_TRIG=1 (the game's own sinf / cosf everywhere, as the Windows build has them; run
         # the check after it), set on Windows: wsl.exe passes no environment, so it goes on the command line
@@ -129,8 +131,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd in ("verify", "bench"):
         try:                                     # both run the analysis search (ssbm.analysis): full repo only
             from . import bench, verify
-        except ModuleNotFoundError as e:
-            raise SystemExit(f"sim {a.cmd} needs ssbm.analysis, which this checkout does not have ({e})")
+        except ImportError as e:
+            raise SystemExit(f"sim {a.cmd} runs the full analysis search, which this checkout does not have ({e})")
         if a.cmd == "verify":
             return verify.main(a.names[0], a.names[1], a.move, a.di, a.backends)
         return bench.main(a.workers)

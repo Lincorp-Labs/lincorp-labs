@@ -146,10 +146,18 @@ def _game(g):
 def mine(victim: str, sets=None, workers: int = 4) -> dict:
     """Episodes from every set with the character (a set still being fetched is left out). Cached."""
     from ..replay import corpus as C
-    sets = [s for s in (sets or SETS) if s != "mine" and C.load_index(s)]
+    named = [s for s in (sets or SETS) if s != "mine" and C.load_index(s)]
+    if not named and not sets and C.CACHE.exists():
+        # none of the sets named above is on this PC: every reference set that is (until 2026-12-18 nothing was
+        # read then, and the build died on an empty list)
+        named = [n for n in (d.name.replace("__", "/") for d in sorted(C.CACHE.iterdir())) if n != "mine" and C.load_index(n)]
+    sets = named
     path = RL.OUT / f"{victim}-episodes.json"
     if path.exists():
-        d = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            d = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:                       # cut off while it was written: mined again
+            d = {}
         if d.get("sets") == sets:
             return d
     eps, per_set = [], {}
@@ -161,8 +169,9 @@ def mine(victim: str, sets=None, workers: int = 4) -> dict:
         eps += got
     d = {"victim": victim, "sets": sets, "per_set": per_set, "families": dict(Counter(e["family"] for e in eps)),
          "episodes": eps}
-    RL.OUT.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(d), encoding="utf-8")
+    if sets:                 # no set read is no result: kept, it said "too few knock-offs" of this character for good
+        RL.OUT.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(d), encoding="utf-8")
     return d
 
 
@@ -191,12 +200,17 @@ def build(victim: str, stage_file: str = "GrNLa.dat", per_family: int = 30, work
     t0 = time.time()
     ep = mine(victim, sets, workers)
     sel = select(ep["episodes"], per_family)
+    if not sel:
+        raise ValueError(f"no recoveries of {victim} found in the replay sets read ({', '.join(ep['sets']) or 'none'}): "
+                         "the library is built from real games with that character, so fetch or build a set that has "
+                         "some (python -m ssbm.replay.ranked), or name the sets with --sets")
     st = RV.stage(stage_file)
     nm = state_names(victim)
     jobs = queue.Queue()
     for e in sel:
         jobs.put(e)
     out, lock = [], threading.Lock()
+    errs: list = []
     first = sel[0]["start"]
     with EnginePool(RL._scenario(victim, st, first["dx"], first["y"], "Fx"), workers, backend="sim") as pool:
         def work(eng):
@@ -205,6 +219,12 @@ def build(victim: str, stage_file: str = "GrNLa.dat", per_family: int = 30, work
                     e = jobs.get_nowait()
                 except queue.Empty:
                     return
+                try:
+                    one(eng, e)
+                except Exception as ex:  # noqa: BLE001 - counted below: an engine's failure used to end its thread
+                    errs.append(ex)      # unseen, and whatever the others finished was stored as the whole library
+
+        def one(eng, e):
                 sd = e["start"]
                 eng.load("boot")
                 pool._apply(eng, RL._scenario(victim, st, sd["dx"], sd["y"], "Fx", sd["jumps_used"], sd["velocity"],
@@ -225,6 +245,11 @@ def build(victim: str, stage_file: str = "GrNLa.dat", per_family: int = 30, work
             t.start()
         for t in ths:
             t.join()
+    if len(errs) > len(sel) // 10:       # more than an odd episode: not a library to keep
+        raise errs[0]
+    if errs:
+        progress(f"{victim}: {len(errs)} of {len(sel)} recoveries could not be simulated and are left out "
+                 f"(first: {type(errs[0]).__name__}: {errs[0]})")
     out.sort(key=lambda r: r["id"])
     agree = sum(r["outcome"] == ("short" if r["replay_end"] == "dead" else r["replay_end"]) for r in out)
     lib = {"version": RL.VERSION, "victim": victim, "stage": stage_file, "side": "right", "ledge": st.right,

@@ -196,6 +196,36 @@ def peek_start(data: bytes) -> dict:
     return game_start(raw[pos:pos + 1 + sizes[EV_GAME_START]])
 
 
+def peek_gecko(data: bytes) -> bytes | None:
+    """Only the Gecko List of a .slp (what parse() returns as Replay.gecko_codes), without decoding a frame: the list
+    is recorded before the first frame, so the walk stops at the first frame event (milliseconds instead of the second
+    or two a whole game takes). None when the replay carries no list ahead of its frames."""
+    head = b"{U\x03raw[$U#l"
+    if not data.startswith(head):
+        raise ValueError("not a .slp file (missing UBJSON raw header)")
+    raw = memoryview(data)[len(head) + 4:]
+    if raw[0] != EV_PAYLOADS:
+        raise ValueError("event stream does not start with Event Payloads")
+    psize = raw[1]
+    sizes = {raw[i]: struct.unpack_from(">H", raw, i + 1)[0] for i in range(2, 1 + psize, 3)}
+    pos, parts = 1 + psize, bytearray()
+    while pos < len(raw):
+        cmd = raw[pos]
+        if cmd not in sizes or cmd not in (EV_GAME_START, EV_SPLIT, EV_GECKO):
+            return None                              # the frames start (or an event this parser does not know)
+        end = pos + 1 + sizes[cmd]
+        if end > len(raw):
+            return None                              # cut off inside the list
+        if cmd == EV_GECKO:
+            return bytes(raw[pos + 1:end])
+        if cmd == EV_SPLIT and raw[pos + 0x203] == EV_GECKO:
+            parts += raw[pos + 1:pos + 1 + struct.unpack_from(">H", raw, pos + 0x201)[0]]
+            if raw[pos + 0x204]:
+                return bytes(parts)
+        pos = end
+    return None
+
+
 def parse(source: str | Path | bytes) -> Replay:
     data = source if isinstance(source, bytes) else Path(source).read_bytes()
     raw, meta = _split_file(data)

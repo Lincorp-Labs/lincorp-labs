@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -31,6 +32,18 @@ def _local_config() -> dict:
 def local_setting(key: str, default=None):
     """One optional key of <repo>/local.toml (e.g. clip_texture_pack, moverlay_path), or `default` when it is unset."""
     return _local_config().get(key, default)
+
+
+def set_local(key: str, value) -> None:
+    """Set one top-level key of <repo>/local.toml to a string or a list of strings, leaving every other line as it is
+    (the file is made when there is none). What setup's --iso and the app's own settings write."""
+    p = REPO / "local.toml"
+    line = f"{key} = {json.dumps(value, ensure_ascii=False)}"       # a JSON string or list of strings is valid TOML
+    text = p.read_text(encoding="utf-8") if p.exists() else \
+        "# local settings of this PC, never committed; local.toml.example lists every key\n"
+    pat = re.compile(r"(?m)^[ \t]*" + re.escape(key) + r"[ \t]*=.*$")
+    text = pat.sub(lambda m: line, text) if pat.search(text) else text.rstrip("\n") + "\n" + line + "\n"
+    p.write_text(text, encoding="utf-8")
 
 
 # User-Agent of this repo's own downloads (setup's decomp / tools / Dolphin fetches, the ranked replay dataset):

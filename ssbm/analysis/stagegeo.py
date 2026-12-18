@@ -105,6 +105,9 @@ def build() -> dict:
         from ..engine.sim import DISTRO
         r = subprocess.run(["wsl.exe", "-d", DISTRO, "--", "python3", "-c", _BUILD % (root, targets())],
                            capture_output=True, text=True, timeout=600)
+        if r.returncode or not r.stdout.strip():     # no WSL, no sim built there: said, not an IndexError on no output
+            raise RuntimeError("stage geometry: the sim did not run in WSL (" + ((r.stderr or "").strip()[-400:] or
+                               f"exit {r.returncode}, no output") + "); with the Windows build, set SSBM_SIM_NATIVE=1")
         data = json.loads(r.stdout.strip().splitlines()[-1])
     GEO_FILE.parent.mkdir(parents=True, exist_ok=True)
     GEO_FILE.write_text(json.dumps(data), encoding="utf-8")

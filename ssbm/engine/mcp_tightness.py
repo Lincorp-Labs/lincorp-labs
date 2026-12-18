@@ -25,7 +25,7 @@ def real_delays(action_name: str, real: dict, char: str, vs: str | None) -> dict
     """Real players' delays (0 = on the first free frame) for the out-of-shield option matching `action_name`."""
     from ..replay import corpus as C
     from ..replay import shield_episodes as SE
-    ex = EXIT.get(str(action_name).lower())
+    ex = {k.lower(): v for k, v in EXIT.items()}.get(str(action_name).strip().lower())
     if not ex:
         return {"error": f"no replay exit matches {action_name!r} (have: {', '.join(EXIT)})"}
     st = real.get("set") or DEFAULT_SET.get(char, "public")

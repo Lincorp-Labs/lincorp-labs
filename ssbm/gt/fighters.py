@@ -48,14 +48,23 @@ class Roster:
     motion_count: int
 
 
+@lru_cache(maxsize=None)
+def _init_strings() -> dict[str, tuple[str, str]]:
+    """Every `char ftXx_Init_<DatFilename | DataName | AnimDatFilename>[] = "...";` under ft/kinds, read in one pass:
+    {variable: (value, kind_dir)}, the first definition in file order. (Until 2026-12-18 each of the 99 names was
+    searched for on its own, re-reading all 374 files every time: 3.6 s at the start of every process that named a
+    state.)"""
+    pat = re.compile(r"char\s+(ft\w\w_Init_(?:DatFilename|DataName|AnimDatFilename))\[\]\s*=\s*\"([^\"]*)\"")
+    out: dict[str, tuple[str, str]] = {}
+    for p in (FT / "kinds").rglob("*.c"):
+        for m in pat.finditer(p.read_text(encoding="utf-8", errors="replace")):
+            out.setdefault(m[1], (m[2], p.parent.name))
+    return out
+
+
 def _grep_string(var: str) -> tuple[str, str] | None:
     """Find `char <var>[] = "...";` under ft/kinds -> (value, kind_dir)."""
-    pat = re.compile(r"char\s+" + re.escape(var) + r"\[\]\s*=\s*\"([^\"]*)\"")
-    for p in (FT / "kinds").rglob("*.c"):
-        m = pat.search(p.read_text(encoding="utf-8", errors="replace"))
-        if m:
-            return m[1], p.parent.name
-    return None
+    return _init_strings().get(var)
 
 
 @lru_cache(maxsize=None)
