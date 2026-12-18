@@ -1,0 +1,143 @@
+diff --git a/src/runtime/msl_hook.c b/src/runtime/msl_hook.c
+new file mode 100644
+index 00000000..2c0c7b73
+--- /dev/null
++++ b/src/runtime/msl_hook.c
+@@ -0,0 +1,111 @@
++/* Local evaluation hook for the melee project (scripts/simlight): read and write raw Fighter fields of
++ * one environment, by the decomp's own member names, so a scenario can be set up the way
++ * ssbm.engine.apply does it in Dolphin, and traces compared field for field. Not upstream code. */
++#include "runtime/scalar.h"
++#include "runtime/context.h"
++#include "ft/fighter.h"
++#include "ft/types.h"
++
++#include <string.h>
++
++#define HOOK_API __attribute__((visibility("default")))
++
++MslCoreMatch* msl_core_batch_match_at(void* batch, uint32_t index);
++void* msl_batch_core(void* batch);
++
++static Fighter* fighter_of(void* api_batch, uint32_t env, int player)
++{
++    MslCoreMatch* m = msl_core_batch_match_at(msl_batch_core(api_batch), env);
++    if (m == NULL || player < 0 || player >= m->config.num_players || m->fighters[player] == NULL) {
++        return NULL;
++    }
++    return GET_FIGHTER(m->fighters[player]);
++}
++
++enum { HOOK_FIELDS = 20 };
++
++/* out[]: motion_id, cur_anim_frame, x, y, self_vx, self_vy, kb_vx, kb_vy, gr_vel, percent, hitlag,
++ * hitstun-flag (x221C_b6), mv word 0 as float (hitstun frames in damage states), ground_or_air,
++ * facing_dir, jumps_used, shield_health, coll x, coll y, frame_id */
++HOOK_API int msl_hook_read(void* api_batch, uint32_t env, int player, double* out)
++{
++    MslCoreMatch* m = msl_core_batch_match_at(msl_batch_core(api_batch), env);
++    Fighter* fp = fighter_of(api_batch, env, player);
++    float mv0;
++    if (fp == NULL) {
++        return -1;
++    }
++    memcpy(&mv0, &fp->mv, sizeof(mv0));
++    out[0] = fp->motion_id;
++    out[1] = fp->cur_anim_frame;
++    out[2] = fp->cur_pos.x;
++    out[3] = fp->cur_pos.y;
++    out[4] = fp->self_vel.x;
++    out[5] = fp->self_vel.y;
++    out[6] = fp->x8c_kb_vel.x;
++    out[7] = fp->x8c_kb_vel.y;
++    out[8] = fp->gr_vel;
++    out[9] = fp->dmg.x1830_percent;
++    out[10] = fp->dmg.x195c_hitlag_frames;
++    out[11] = fp->x221C_b6;
++    out[12] = mv0;
++    out[13] = fp->ground_or_air;
++    out[14] = fp->facing_dir;
++    out[15] = fp->x1968_jumpsUsed;
++    out[16] = fp->shield_health;
++    out[17] = fp->coll_data.cur_pos.x;
++    out[18] = fp->coll_data.cur_pos.y;
++    out[19] = m->frame_id;
++    return HOOK_FIELDS;
++}
++
++/* the same teleport ssbm.engine.apply FighterRef.teleport_writes does: every position copy */
++HOOK_API int msl_hook_teleport(void* api_batch, uint32_t env, int player, float x, float y)
++{
++    Fighter* fp = fighter_of(api_batch, env, player);
++    Vec3 v = { x, y, 0.0F };
++    if (fp == NULL) {
++        return -1;
++    }
++    fp->cur_pos = v;
++    fp->prev_pos = v;
++    fp->coll_data.cur_pos = v;
++    fp->coll_data.prev_pos = v;
++    fp->coll_data.last_pos = v;
++    fp->coll_data.x28_vec = v;
++    return 0;
++}
++
++HOOK_API int msl_hook_set_percent(void* api_batch, uint32_t env, int player, float percent)
++{
++    Fighter* fp = fighter_of(api_batch, env, player);
++    if (fp == NULL) {
++        return -1;
++    }
++    fp->dmg.x1830_percent = percent;
++    return 0;
++}
++
++HOOK_API int msl_hook_set_seed(void* api_batch, uint32_t env, uint32_t rng_seed)
++{
++    MslCoreMatch* m = msl_core_batch_match_at(msl_batch_core(api_batch), env);
++    if (m == NULL) {
++        return -1;
++    }
++    m->random_seed = rng_seed;
++    return 0;
++}
++
++/* raw bytes of the Fighter struct (native layout) for ad-hoc inspection */
++HOOK_API int msl_hook_fighter_bytes(void* api_batch, uint32_t env, int player, void* out, uint32_t n)
++{
++    Fighter* fp = fighter_of(api_batch, env, player);
++    if (fp == NULL) {
++        return -1;
++    }
++    if (n > sizeof(Fighter)) {
++        n = sizeof(Fighter);
++    }
++    memcpy(out, fp, n);
++    return (int) sizeof(Fighter);
++}
+diff --git a/src/api.c b/src/api.c
+index 82e8d253..f61e9e15 100644
+--- a/src/api.c
++++ b/src/api.c
+@@ -523,3 +523,6 @@ MslResult msl_batch_restore(MslBatch* batch, uint32_t env_index, const void* buf
+   batch->viewpoint_players[env_index] = header.viewpoint_player;
+   return MSL_OK;
+ }
++
++/* local evaluation hook (melee project, scripts/simlight): the runtime batch */
++MSL_API void* msl_batch_core(MslBatch* batch) { return batch != NULL ? batch->runtime : NULL; }
+diff --git a/src/runtime/batch.c b/src/runtime/batch.c
+index e323e59e..cebbed12 100644
+--- a/src/runtime/batch.c
++++ b/src/runtime/batch.c
+@@ -571,3 +571,10 @@ MslCoreResult msl_core_batch_restore_match(
+     batch->initialized[match_index] = 1;
+     return MSL_CORE_OK;
+ }
++
++/* local evaluation hook (melee project, scripts/simlight): the Match of one env */
++MslCoreMatch* msl_core_batch_match_at(MslCoreBatch* batch, uint32_t index)
++{
++    return batch != NULL && index < batch->match_count ? &batch->matches[index]
++                                                       : NULL;
++}

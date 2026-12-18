@@ -1,0 +1,41 @@
+# Installs the ssbm package in place: `pip install -e .` from this folder (add `[clips]` for the GIF renderer). The code
+# finds scripts/, data/ and external/ next to the package, so only an editable install (or no install at all, run from
+# the folder) works.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lincorp-labs"
+dynamic = ["version"]                   # one version: ssbm.app.VERSION, the one the app prints
+description = "Super Smash Bros. Melee's real engine, scripted (Dolphin and melee-sim-light), with an MCP server and a plain-English app"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md"]
+requires-python = ">=3.12"
+dependencies = ["numpy>=1.26"]
+keywords = ["melee", "ssbm", "dolphin", "slippi", "frame-data", "mcp"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Topic :: Games/Entertainment",
+]
+
+[project.optional-dependencies]
+clips = ["Pillow>=10"]          # ssbm.clips: GIF renders of engine runs (experimental)
+
+[project.scripts]
+lincorp-labs = "ssbm.app.__main__:main"     # python -m ssbm.app: the GUI (or --terminal for the menus)
+melee-doctor = "ssbm.doctor:main"           # python -m ssbm.doctor
+melee-mcp = "ssbm.mcp.__main__:main"        # python -m ssbm.mcp
+melee-sim = "ssbm.sim.__main__:main"        # python -m ssbm.sim
+melee-clips = "ssbm.clips.__main__:main"    # python -m ssbm.clips (needs the clips extra)
+
+[tool.setuptools.dynamic]
+version = {attr = "ssbm.app.VERSION"}
+
+[tool.setuptools.packages.find]
+include = ["ssbm*"]
+
+[tool.setuptools.package-data]
+ssbm = ["app/*.json", "app/gui/static/*"]

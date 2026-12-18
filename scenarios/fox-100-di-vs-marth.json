@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "fox 100 di vs marth",
+  "stage": "GrNBa.dat",
+  "players": [
+    {
+      "port": 1,
+      "character": "Ms",
+      "costume": 0,
+      "x": 15.0,
+      "y": 0.0,
+      "facing": 1,
+      "percent": 0.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "standing",
+        "action_state": "ftCo_MS_Wait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    },
+    {
+      "port": 2,
+      "character": "Fx",
+      "costume": 0,
+      "x": 32.0,
+      "y": 0.0,
+      "facing": -1,
+      "percent": 100.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "standing",
+        "action_state": "ftCo_MS_Wait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    }
+  ],
+  "focus": 2,
+  "notes": "DI test: Marth's attacks on Fox at 100%",
+  "created": "2026-10-05T06:37:55",
+  "updated": "2026-10-05T06:37:55"
+}

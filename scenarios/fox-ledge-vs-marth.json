@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "name": "fox ledge vs marth",
+  "stage": "GrNBa.dat",
+  "players": [
+    {
+      "port": 1,
+      "character": "Fx",
+      "costume": 0,
+      "x": -71.2,
+      "y": -19.9,
+      "facing": 1,
+      "percent": 40.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "ledge_hang",
+        "action_state": "ftCo_MS_CliffWait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": {
+        "side": "left"
+      }
+    },
+    {
+      "port": 2,
+      "character": "Ms",
+      "costume": 0,
+      "x": -45.0,
+      "y": 0.0,
+      "facing": -1,
+      "percent": 30.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "standing",
+        "action_state": "ftCo_MS_Wait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    }
+  ],
+  "focus": 1,
+  "notes": "Calibration: Fox on the left Battlefield ledge (community max GALINT 15 from a perfect ledgedash, 16 with a double-jump regrab).",
+  "created": "2026-10-04T08:45:52",
+  "updated": "2026-10-04T08:45:52"
+}

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "sheik platform techchase fox",
+  "stage": "GrNBa.dat",
+  "players": [
+    {
+      "port": 1,
+      "character": "Sk",
+      "costume": 0,
+      "x": -34.0,
+      "y": 0.0,
+      "facing": -1,
+      "percent": 40.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "standing",
+        "action_state": "ftCo_MS_Wait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    },
+    {
+      "port": 2,
+      "character": "Fx",
+      "costume": 0,
+      "x": -40.0,
+      "y": 36.0,
+      "facing": 1,
+      "percent": 60.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "tumble",
+        "action_state": "ftCo_MS_DamageFall",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    }
+  ],
+  "focus": 1,
+  "notes": "Battlefield: Fox tumbles onto the left platform (lands at y 27.2), Sheik waits under it: tech / getup options on the platform against her ground and from-below answers (up air, up smash, up tilt).",
+  "created": "2026-10-05T17:45:00",
+  "updated": "2026-10-05T17:45:00"
+}

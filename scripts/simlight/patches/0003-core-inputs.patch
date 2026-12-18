@@ -1,0 +1,31 @@
+diff --git a/src/api.c b/src/api.c
+--- a/src/api.c
++++ b/src/api.c
+@@ -421,6 +421,27 @@
+                                : public_result(result);
+ }
+ 
++/* ssbm.sim.batch: a step that takes the core pad rows themselves (MslCoreInput: the physical stick bytes UCF
++ * reads and, when nml_valid says so, the post-clamp axes a Slippi replay records), so a replay runs from exactly
++ * what it stored. Same stepping and observation as msl_batch_step_masked. */
++MSL_API MslResult msl_batch_step_core(MslBatch* batch, const void* core_inputs,
++                                      const uint8_t step_mask[], MslObservation observations[],
++                                      MslTerminal terminals[]) {
++  MslCoreResult result;
++  if (batch == NULL || core_inputs == NULL || observations == NULL || terminals == NULL) {
++    return MSL_INVALID_ARGUMENT;
++  }
++  memcpy(batch->inputs, core_inputs, (size_t)batch->size * sizeof(batch->inputs[0]));
++  result = msl_core_batch_step_matches(batch->runtime, batch->inputs, sizeof(batch->inputs[0]),
++                                       step_mask, step_mask != NULL ? sizeof(step_mask[0]) : 0);
++  return result == MSL_CORE_OK ? msl_batch_observe(batch, observations, terminals)
++                               : public_result(result);
++}
++
++MSL_API uint32_t msl_batch_core_input_size(void) {
++  return (uint32_t)sizeof(MslCoreInput);
++}
++
+ MslResult msl_batch_step(MslBatch* batch, const MslInput inputs[], MslObservation observations[],
+                          MslTerminal terminals[]) {
+   return msl_batch_step_masked(batch, inputs, NULL, observations, terminals);

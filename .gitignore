@@ -1,0 +1,24 @@
+# derived from your disc image, or downloaded at setup: never committed
+data/
+external/
+local.toml
+*.slp
+*.slpz
+*.iso
+*.gcm
+*.ciso
+*.dol
+*.sav
+
+# builds
+build/
+dist/
+*.exe
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.venv-*/
+.pytest_cache/

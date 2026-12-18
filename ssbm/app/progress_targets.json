@@ -1,0 +1,20 @@
+{
+ "Pr": {
+  "set": "ranked/JIGGLYPUFF_master-master",
+  "games": 3983,
+  "di": 70.0,
+  "shine": 4.24,
+  "lcancel": 85.25,
+  "guard": 2.01,
+  "grab": 2.14
+ },
+ "Sk": {
+  "set": "ranked/SHEIK_master-master",
+  "games": 11925,
+  "di": 69.05,
+  "shine": 7.47,
+  "lcancel": 87.47,
+  "guard": 2.82,
+  "grab": 3.22
+ }
+}

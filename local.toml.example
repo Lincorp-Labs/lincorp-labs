@@ -1,0 +1,29 @@
+# Copy to local.toml (never committed), or let `python -m ssbm.doctor setup --iso PATH` and the app's setup write it.
+# Every key is optional; anything left out keeps its default.
+
+# your NTSC 1.02 disc image (else the SSBM_ISO variable, else Slippi Launcher's ISO setting); only ever read
+# iso_path = "D:/Games/Melee.iso"
+
+# any Slippi online game of yours: Dolphin engine runs read the UCF codes from its Gecko list
+# (without it, a Dolphin engine run stops and says so; SSBM_CODES=none runs vanilla 1.02 instead; the sim needs neither)
+# codes_replay = "D:/Slippi/your-online-game.slp"
+
+# the character you play, as a two-letter code (Fx, Fc, Mr, Sk, Pr, ...): "I" and "my" in questions mean this one.
+# The app asks on first run and writes it here.
+# main = "Fx"
+
+# your Slippi connect code: picks your port in your own replay set ("mine")
+# me_code = "ABCD#123"
+
+# folders of your own replays (default: Slippi Launcher's replay folder)
+# my_replays = ["D:/Slippi"]
+
+# other replay sets that hold your games, so `me: true` finds your port there too
+# me_sets = []
+
+# the two habits My Progress follows (the app's Change My Two Focus Habits writes this)
+# progress_focus = ["di", "lcancel"]
+
+# experimental clips (ssbm.clips): a texture pack under data/ for renders, and m-overlay's exe for the controller overlay
+# clip_texture_pack = "my_pack"
+# moverlay_path = "C:/Tools/m-overlay/m-overlay-x64.exe"

@@ -1,0 +1,59 @@
+Lincorp Labs
+Copyright (c) 2026 Lincorp Labs contributors. Released under the MIT License (see LICENSE).
+
+
+No Game Code Or Data
+--------------------
+
+This repository contains no code, assets or data from Super Smash Bros. Melee, and no code from Nintendo or HAL
+Laboratory. Everything the tools know about the game is read at runtime from a disc image you supply yourself: a
+legally obtained copy of the NTSC 1.02 release. Frame data, stage geometry and every other derived file are written
+to data/ on your own PC and are never part of this repository.
+
+Super Smash Bros. Melee, Nintendo and GameCube are trademarks of Nintendo. This project is not affiliated with,
+endorsed by or sponsored by Nintendo, HAL Laboratory or Project Slippi.
+
+
+Downloaded At Setup, Never Bundled
+----------------------------------
+
+`python -m ssbm.doctor setup` fetches these into external/ on your PC, each under its own license, at a pinned
+version. None of them is redistributed here.
+
+- The Melee decompilation (github.com/doldecomp/melee): struct layouts, offsets and function names are parsed from it
+  at runtime.
+- Felk's scripting build of Dolphin (github.com/Felk/dolphin, release scripting-preview4, GPL-2.0-or-later), with
+  its embedded Python, used as the full emulator backend.
+- 7-Zip's standalone 7zr.exe (github.com/ip7z/7zip, LGPL), only to unpack that Dolphin release.
+- melee-sim-light (github.com/kyhavlov/melee-sim-light), the emulator-free build of the game's logic, cloned and
+  built on your PC. Upstream publishes no license. This repository holds only our own patches and hook sources,
+  applied to your clone by scripts/simlight/build.sh; see docs/SIM.md.
+- Zig (ziglang.org, MIT), only for the native Windows build of melee-sim-light.
+
+On request only:
+
+- Public ranked Slippi replays from a dataset on Hugging Face (`python -m ssbm.replay.ranked fetch`), under that
+  dataset's own terms.
+
+
+Read At Runtime From Your Own Files
+-----------------------------------
+
+- Your disc image (read only, never written).
+- One of your own Slippi online replays, if you point codes_replay in local.toml at it: the UCF gameplay codes are
+  read from its Gecko code list, so they are not copied into this repository.
+- Slippi Launcher's settings and its netplay Dolphin's Sys folder (read only), to find your disc image and the
+  optional "Flash Red on Failed L-Cancel" code text.
+
+
+Credits
+-------
+
+- Gecko codes: "Boot To Match", "Skip Memcard Prompt" and "Turn Green When Actionable" by UnclePunch; "Flash Red on
+  Failed L-Cancel" by Achilles1515 and Fizzi; the Universal Controller Fix (UCF) by its authors, as distributed with
+  Project Slippi.
+- The Match Setup code's layout follows ssbm_gym's gen_code.py (MIT) and MeleeChess's generator.
+- Replay re-simulation follows Project Slippi's playback design (github.com/project-slippi).
+- The .slp replay format is Project Slippi's (github.com/project-slippi/slippi-wiki, SPEC.md).
+
+Third-party software that a built melee.exe bundles is listed in THIRD_PARTY_LICENSES.md.

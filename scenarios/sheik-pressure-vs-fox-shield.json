@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "sheik pressure vs fox shield",
+  "stage": "GrNBa.dat",
+  "players": [
+    {
+      "port": 1,
+      "character": "Sk",
+      "costume": 0,
+      "x": 0.0,
+      "y": 0.0,
+      "facing": 1,
+      "percent": 40.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "standing",
+        "action_state": "ftCo_MS_Wait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    },
+    {
+      "port": 2,
+      "character": "Fx",
+      "costume": 0,
+      "x": 14.0,
+      "y": 0.0,
+      "facing": -1,
+      "percent": 30.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "shield",
+        "action_state": "ftCo_MS_Guard",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    }
+  ],
+  "focus": 1,
+  "notes": "Sheik attacks a full Fox shield 14 units away (short-hop aerials, pokes, dash attack) and follows up; Fox answers out of shield.",
+  "created": "2026-10-05T17:20:00",
+  "updated": "2026-10-05T17:20:00"
+}

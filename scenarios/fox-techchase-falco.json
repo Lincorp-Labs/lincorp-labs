@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "fox techchase falco",
+  "stage": "GrNLa.dat",
+  "players": [
+    {
+      "port": 1,
+      "character": "Fx",
+      "costume": 0,
+      "x": -20.0,
+      "y": 0.0,
+      "facing": 1,
+      "percent": 30.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "standing",
+        "action_state": "ftCo_MS_Wait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    },
+    {
+      "port": 2,
+      "character": "Fc",
+      "costume": 0,
+      "x": 25.0,
+      "y": 6.0,
+      "facing": -1,
+      "percent": 60.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "tumble",
+        "action_state": "ftCo_MS_DamageFall",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    }
+  ],
+  "focus": 1,
+  "notes": "Falco tumbles toward the floor 45 units from Fox (too far to hit before he lands): tech/getup options vs Fox's timed dashes and attacks.",
+  "created": "2026-10-03T23:46:45",
+  "updated": "2026-10-04T08:17:17"
+}

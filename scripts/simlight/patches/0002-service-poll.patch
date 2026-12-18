@@ -1,0 +1,16 @@
+diff --git a/src/melee/ft/fighter.c b/src/melee/ft/fighter.c
+index 3ccd6396..7eccb35b 100644
+--- a/src/melee/ft/fighter.c
++++ b/src/melee/ft/fighter.c
+@@ -2023,8 +2023,11 @@ static void Fighter_Spaghetti_8006AD10_Inner1(Fighter* fp)
+     }
+ }
+ 
++void msl_hook_service_poll(Fighter_GObj* gobj); /* melee project engine hook (scripts/simlight/hook) */
++
+ void Fighter_Spaghetti_8006AD10(Fighter_GObj* gobj)
+ {
++    msl_hook_service_poll(gobj);
+     Fighter* fp = GET_FIGHTER(gobj);
+     bool cpu_input;
+     float tempf1;

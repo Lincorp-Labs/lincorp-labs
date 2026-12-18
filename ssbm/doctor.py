@@ -1,0 +1,625 @@
+"""Setup doctor: what this checkout can do right now, and the exact fix for every missing piece.
+
+    python -m ssbm.doctor                      # check everything; changes nothing
+    python -m ssbm.doctor setup [--iso PATH]   # the automatic steps: local.toml, the decomp clone, ground truth from the disc
+    python -m ssbm.doctor setup --dolphin      # ... and download Felk's scripting Dolphin (preview4) into external/
+    python -m ssbm.doctor setup --sim          # ... and build the sim on Windows itself (ssbm.sim.native: a portable
+                                               # compiler and upstream's pinned source are downloaded; no WSL, no admin)
+    python -m ssbm.doctor --json               # the same checks as JSON
+
+Stages (the first is needed by all the others, which are independent of each other):
+  gt        the disc image and the decomp, and the ground truth generated from them (data/gt): ssbm.iso, ssbm.gt.fighters /
+            stages / common, the MCP tools states and lookup
+  dolphin   Felk's scripting Dolphin: engine_scene on the real game, ssbm.gt.live (frame_data), ssbm.replay.resim
+  sim       melee-sim-light, built on Windows itself (setup --sim) or in WSL (python -m ssbm.sim build): engine_scene
+            at full speed (the default backend once it is built)
+  replays   the replay frame cache: the MCP tools replay_sets and replay_query
+
+Nothing here writes to the ISO or to Slippi Launcher's files. setup writes local.toml (only when there is none), clones
+into external/ and generates into data/; neither folder is ever committed.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from . import config
+from .config import DATA, DECOMP, EXTERNAL, REPO
+
+PYTHON_MIN = (3, 12)
+# The revisions everything here was last proven on. Names and offsets are parsed from the decomp at runtime, so a newer
+# decomp can rename what the engine code asks for: setup fetches this commit, and the check says when the clone is at
+# another one. Bump it together with a passing `python -m ssbm.sim check` (the sim's own pin is MSL_REV in
+# scripts/simlight/build.sh).
+DECOMP_URL = "https://github.com/doldecomp/melee.git"
+DECOMP_REV = "e78dc8349c587ca5d2f97322834b625d3bd1abc3"
+# Felk's scripting Dolphin, release "scripting-preview4" (asset name, size and digest read from the GitHub release,
+# 2026-12-03). Downloaded by `setup --dolphin` on request, never redistributed with this repo.
+DOLPHIN_PAGE = "https://github.com/Felk/dolphin/releases/tag/scripting-preview4"
+DOLPHIN_ASSET = "dolphin-scripting-preview4-x64.7z"
+DOLPHIN_URL = f"https://github.com/Felk/dolphin/releases/download/scripting-preview4/{DOLPHIN_ASSET}"
+DOLPHIN_SHA256 = "fc6b298852b54aaed71c7e925919aced0b56ceca7289bfcc07c06b4f47970da0"
+DECOMP_ZIP = f"https://github.com/doldecomp/melee/archive/{DECOMP_REV}.zip"      # setup without git
+# 7-Zip 26.06's standalone console unpacker (asset size 600064 and digest from the GitHub release, 2026-12-03): only
+# fetched when setup has to unpack Dolphin's .7z on a PC that has no 7-Zip
+SEVENZR_URL = "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe"
+SEVENZR_SHA256 = "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc"
+WSL_TOOLS = ("gcc-13", "clang", "make", "git", "rsync", "python3")
+SIM_LIB = "~/melee-sim-light/build/melee_core/python-release/libmelee_core.so"   # ssbm.sim.ffi.LIB
+SIM_DATA = "~/.cache/ssbm-sim/data/raw"                                          # ssbm.sim.ffi.DATA
+_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+
+STAGES = {
+    "base": "Python and this checkout",
+    "gt": "Ground truth (disc + decomp): ssbm.iso, ssbm.gt.*, MCP states / lookup",
+    "dolphin": "Dolphin engine: MCP engine_scene on the real game, ssbm.gt.live (MCP frame_data), ssbm.replay.resim",
+    "sim": "Sim engine (optional): MCP engine_scene at full speed, the default backend once built",
+    "replays": "Replays (optional): MCP replay_sets / replay_query",
+}
+
+
+@dataclass
+class Item:
+    stage: str
+    name: str
+    ok: bool
+    detail: str = ""
+    fix: str = ""            # the exact command or edit; empty when ok
+    needed: bool = True      # False: a note (its absence does not hold the stage back)
+
+
+def _rel(p: Path) -> str:
+    try:
+        return p.relative_to(REPO).as_posix()
+    except ValueError:
+        return str(p)
+
+
+def _run(args: list[str], timeout: float = 60, **kw) -> subprocess.CompletedProcess:
+    return subprocess.run(args, capture_output=True, timeout=timeout, creationflags=_NO_WINDOW,
+                          stdin=subprocess.DEVNULL, **kw)       # no stdin: wsl.exe must never wait for a key
+
+
+# ---- base ---------------------------------------------------------------------------------------------------------------
+def _base() -> list[Item]:
+    v = sys.version_info
+    out = [Item("base", "Python", v[:2] >= PYTHON_MIN, f"{v.major}.{v.minor}.{v.micro}",
+                "" if v[:2] >= PYTHON_MIN else f"install Python {PYTHON_MIN[0]}.{PYTHON_MIN[1]} or newer (python.org)")]
+    try:
+        import numpy
+        out.append(Item("base", "numpy", True, numpy.__version__))
+    except ImportError:
+        out.append(Item("base", "numpy", False, "not installed", "pip install -e .   (or: pip install numpy)"))
+    whole = (REPO / "scripts" / "simlight" / "build.sh").exists()
+    out.append(Item("base", "files", whole, str(REPO),
+                    "" if whole else "run from this repo's folder itself (pip install -e . keeps the package there; "
+                                     "a plain pip install copies it away from scripts/, data/ and external/)"))
+    return out
+
+
+# ---- ground truth -------------------------------------------------------------------------------------------------------
+def _iso_source() -> str:
+    if os.environ.get("SSBM_ISO"):
+        return "SSBM_ISO"
+    if config._local_config().get("iso_path"):
+        return "local.toml"
+    return "Slippi Launcher's setting"
+
+
+def _iso() -> Item:
+    fix = 'python -m ssbm.doctor setup --iso "D:/path/to/Melee.iso"   (or set SSBM_ISO; NTSC 1.02, .iso / .gcm / .ciso)'
+    try:
+        p = config.iso_path()
+    except FileNotFoundError:
+        return Item("gt", "ISO", False, "none configured", fix)
+    except Exception as e:  # noqa: BLE001 - a broken local.toml or Slippi settings file is the finding
+        return Item("gt", "ISO", False, f"{type(e).__name__}: {e}", fix)
+    src = _iso_source()
+    if not p.is_file():
+        return Item("gt", "ISO", False, f"{p} (from {src}) does not exist", fix)
+    try:
+        from .iso import DiscImage
+        with DiscImage(p) as img:
+            gid, rev = img.game_id, img.revision
+    except Exception as e:  # noqa: BLE001
+        return Item("gt", "ISO", False, f"{p}: not a readable disc image ({type(e).__name__}: {e})", fix)
+    if (gid, rev) != ("GALE01", 2):
+        return Item("gt", "ISO", False, f"{p} is {gid} revision {rev}; everything here is for GALE01 revision 2 "
+                                         "(NTSC 1.02)", fix)
+    return Item("gt", "ISO", True, f"{p} (GALE01 rev 2 = NTSC 1.02, from {src})")
+
+
+def decomp_rev() -> str | None:
+    """The decomp's commit: from its own git clone, else from the .rev file written when it was unpacked from the
+    commit's archive (setup without git)."""
+    mark = DECOMP / ".rev"
+    if not (DECOMP / ".git").exists():
+        return mark.read_text(encoding="utf-8").strip() if mark.exists() else None
+    try:
+        r = _run(["git", "-C", str(DECOMP), "rev-parse", "HEAD"], timeout=20)
+        return r.stdout.decode().strip() if r.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def _decomp() -> list[Item]:
+    if not (DECOMP / "src" / "melee" / "ft" / "types.h").exists():
+        return [Item("gt", "decomp", False, f"{_rel(DECOMP)} missing",
+                     f"python -m ssbm.doctor setup   (fetches {DECOMP_URL} at the tested commit {DECOMP_REV[:7]})")]
+    out = [Item("gt", "decomp", True, _rel(DECOMP))]
+    rev = decomp_rev()
+    if rev and rev != DECOMP_REV:
+        out.append(Item("gt", "decomp revision", False, f"{rev[:7]}, tested with {DECOMP_REV[:7]}: fine while "
+                        "everything passes; a renamed symbol or member shows up as a parser error",
+                        f"git -C {_rel(DECOMP)} fetch --depth 1 origin {DECOMP_REV} && "
+                        f"git -C {_rel(DECOMP)} checkout FETCH_HEAD", needed=False))
+    return out
+
+
+def _generated() -> list[Item]:
+    from .scenario import CAST
+    out = []
+    n = len(list((DATA / "gt" / "fighters").glob("*.json")))
+    out.append(Item("gt", "fighters", n >= len(CAST), f"data/gt/fighters: {n} files",
+                    "" if n >= len(CAST) else "python -m ssbm.gt.fighters export   (setup runs it)"))
+    n = len(list((DATA / "gt" / "stages").glob("*.json")))
+    out.append(Item("gt", "stages", n > 0, f"data/gt/stages: {n}",
+                    "" if n else "python -m ssbm.gt.stages export   (setup runs it)"))
+    ok = (DATA / "gt" / "common.json").exists()
+    out.append(Item("gt", "common", ok, "data/gt/common.json" + ("" if ok else " missing"),
+                    "" if ok else "python -m ssbm.gt.common   (setup runs it)"))
+    return out
+
+
+# ---- Dolphin ------------------------------------------------------------------------------------------------------------
+def dolphin_dir() -> Path:
+    d = os.environ.get("SSBM_DOLPHIN_DIR")          # as ssbm.engine.felk.resolve_dolphin_dir
+    if not d:
+        return EXTERNAL / "dolphin-scripting"
+    return Path(d) if Path(d).is_absolute() else (REPO / d).resolve()
+
+
+def _dolphin(gt_ok: bool) -> list[Item]:
+    d = dolphin_dir()
+    ok = (d / "Dolphin.exe").exists() and (d / "python-embed").is_dir()
+    out = [Item("dolphin", "Felk's scripting Dolphin", ok, _rel(d) + ("" if ok else ": no Dolphin.exe + python-embed"),
+                "" if ok else f"python -m ssbm.doctor setup --dolphin   (or unpack {DOLPHIN_ASSET} from {DOLPHIN_PAGE} "
+                              f"into {_rel(EXTERNAL / 'dolphin-scripting')})")]
+    try:
+        from .engine import codes
+        kinds = codes.DEFAULT.split(",")
+        if "ucf" in kinds or "slippi" in kinds:
+            ref = Path(codes.REFERENCE)
+            fix = ('set codes_replay = "path/to/any Slippi online game.slp" in local.toml (the replay carries the UCF '
+                   "codes), or fetch public ranked games (python -m ssbm.replay.ranked fetch FOX master-master --max 5 "
+                   "--yes: the first one is used), or SSBM_CODES=none to run vanilla 1.02")
+            if not ref.is_file():
+                out.append(Item("dolphin", "UCF codes", False, f"no replay to read them from ({_rel(ref)})", fix))
+            elif gt_ok:
+                try:
+                    codes.patches("ucf")
+                    out.append(Item("dolphin", "UCF codes", True, f"from {_rel(ref)}"))
+                except Exception as e:  # noqa: BLE001
+                    out.append(Item("dolphin", "UCF codes", False, f"{_rel(ref)}: {type(e).__name__}: {e}", fix))
+        else:
+            out.append(Item("dolphin", "gameplay codes", True, f"SSBM_CODES={codes.DEFAULT} (no UCF)", needed=False))
+    except Exception as e:  # noqa: BLE001 - the decomp or a config file is missing: reported by its own item
+        out.append(Item("dolphin", "UCF codes", False, f"not checked ({type(e).__name__}: {e})", "", needed=False))
+    return out
+
+
+def _frame_data() -> Item:
+    from .scenario import CAST
+    n = len(list((DATA / "gt" / "live").glob("*.json")))
+    return Item("dolphin", "engine-measured frame data", n >= len(CAST), f"data/gt/live: {n} of {len(CAST)} fighters",
+                "" if n >= len(CAST) else "python -m ssbm.gt.live --sections moves,landing,throws,ledge [--only Fx,Sk]; "
+                "python -m ssbm.gt.live_specials [--only Fx,Sk]   (Dolphin: SSBM_ENGINE=dolphin; MCP frame_data reads it)", needed=False)
+
+
+# ---- sim ----------------------------------------------------------------------------------------------------------------
+def wsl_distro() -> str:
+    return os.environ.get("SSBM_WSL_DISTRO", "Ubuntu-24.04")        # as ssbm.engine.sim.DISTRO
+
+
+def sim_built() -> bool:
+    """The sim has been built from this checkout: the layout dump of its headers exists (`python -m ssbm.sim build`
+    writes it last). A file test, so callers that only pick a default backend pay nothing."""
+    lay = DATA / "simlight" / "layout"
+    return (lay / "native.txt").exists() and (lay / "gc.txt").exists()
+
+
+def _wsl_probe(distro: str) -> dict[str, str] | None:
+    # no shell variables or double quotes: wsl.exe hands the line to a shell of its own before bash sees it
+    tests = [(t, f"command -v {t}") for t in WSL_TOOLS] + [("python3-venv", "python3 -m ensurepip --version"),
+                                                           ("lib", f"test -f {SIM_LIB}"),
+                                                           ("data", f"test -f {SIM_DATA}/manifest.json")]
+    script = "; ".join(f"{cmd} >/dev/null 2>&1 && echo {name} ok || echo {name} missing" for name, cmd in tests)
+    try:
+        r = _run(["wsl.exe", "-d", distro, "--", "bash", "-lc", script], timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode:
+        return None
+    return dict(ln.split(" ", 1) for ln in r.stdout.decode("utf-8", "replace").splitlines() if " " in ln)
+
+
+NATIVE_FIX = ("python -m ssbm.doctor setup --sim   (builds it on Windows itself: downloads a portable compiler, 78 MB, "
+              "and upstream's source at the pinned commit; no WSL, no admin rights, a few minutes)")
+
+
+def _sim_checked(chk: Path, cmd: str) -> Item:
+    if chk.exists():
+        res = json.loads(chk.read_text(encoding="utf-8"))
+        bad = [k for k, v in res.items() if v.get("n_diffs")]
+        return Item("sim", "sim = Dolphin", not bad, f"last check: {len(res) - len(bad)}/{len(res)} cases equal"
+                    + (f"; differ: {', '.join(bad)}" if bad else ""), "" if not bad else cmd, needed=False)
+    return Item("sim", "sim = Dolphin", False, "never checked here",
+                f"{cmd}   (needs the Dolphin engine too; do not trust sim results before it says all cases match)",
+                needed=False)
+
+
+def _sim_native() -> list[Item]:
+    """The sim built on Windows itself (ssbm.sim.native), when this PC uses it."""
+    from .sim import native
+    return [Item("sim", "melee-sim-light", True, f"built on Windows itself ({_rel(native.home())}), game data extracted, "
+                                                 "layouts dumped"),
+            _sim_checked(native.check_file(), "python -m ssbm.sim check --native")]
+
+
+def _sim() -> list[Item]:
+    from .sim import native
+    if native.enabled() and native.built():
+        return _sim_native()
+    distro = wsl_distro()
+    if os.name != "nt" or not shutil.which("wsl.exe"):
+        return [Item("sim", "melee-sim-light", False, "not built (and no WSL on this PC)",
+                     NATIVE_FIX if os.name == "nt" else "bash scripts/simlight/build.sh")]
+    try:
+        r = _run(["wsl.exe", "-l", "-q"], timeout=30)
+        names = r.stdout.replace(b"\x00", b"").decode("utf-8", "replace").split() if r.returncode == 0 else []
+    except (OSError, subprocess.TimeoutExpired):
+        names = []
+    if distro not in names:
+        return [Item("sim", "melee-sim-light", False, f"not built (WSL has no distro {distro}: "
+                                                      f"{', '.join(names) or 'none'})", NATIVE_FIX)]
+    out = [Item("sim", "WSL", True, distro)]
+    probe = _wsl_probe(distro)
+    if probe is None:
+        return out + [Item("sim", "build tools", False, f"{distro} did not answer", f"wsl -d {distro}   (start it once by hand)")]
+    missing = [t for t in WSL_TOOLS + ("python3-venv",) if probe.get(t) != "ok"]
+    out.append(Item("sim", "build tools", not missing, "gcc-13 clang make git rsync python3-venv" if not missing
+                    else "missing: " + " ".join(missing),
+                    "" if not missing else f"wsl -d {distro} -u root -- apt-get install -y gcc-13 clang make git rsync python3-venv"))
+    built = probe.get("lib") == "ok" and probe.get("data") == "ok" and sim_built()
+    what = [n for n, good in (("library", probe.get("lib") == "ok"), ("game data", probe.get("data") == "ok"),
+                              ("layout dump", sim_built())) if not good]
+    out.append(Item("sim", "melee-sim-light", built, "built, game data extracted, layouts dumped" if built
+                    else "not built yet: no " + ", ".join(what),
+                    "" if built else "python -m ssbm.sim build   (clones upstream at the pinned commit, applies "
+                                     "scripts/simlight/patches, builds, extracts the game data from your ISO)"))
+    out.append(_sim_checked(DATA / "simlight" / "check.json", "python -m ssbm.sim check"))
+    return out
+
+
+# ---- replays ------------------------------------------------------------------------------------------------------------
+def replay_sets() -> dict[str, int]:
+    """Cached replay sets -> games, without importing numpy (as the MCP tool replay_sets counts them)."""
+    out = {}
+    cache = DATA / "cache" / "frames"
+    for d in sorted(cache.iterdir()) if cache.exists() else []:
+        f = d / "index.json"
+        if f.exists():
+            g = json.loads(f.read_text(encoding="utf-8")).get("games", {})
+            out[d.name.replace("__", "/")] = sum(1 for m in g.values() if not m.get("error"))
+    return out
+
+
+def _replays() -> list[Item]:
+    sets = replay_sets()
+    out = [Item("replays", "frame cache", bool(sets),
+                ", ".join(f"{k} ({v})" for k, v in sets.items()) if sets else "no set cached",
+                "" if sets else "put .slp files in data/replays/<name>, then python -m ssbm.replay.corpus build --sets <name>"
+                                "   (your own games: --sets mine)")]
+    me = config.me_code()
+    out.append(Item("replays", "your connect code", bool(me), "set" if me else "not set",
+                    "" if me else 'me_code = "ABCD#123" in local.toml (picks your port in the set "mine")', needed=False))
+    return out
+
+
+# ---- the whole check ----------------------------------------------------------------------------------------------------
+def check(wsl: bool = True) -> list[Item]:
+    """Every item, in stage order. wsl=False skips the WSL probe (the sim stage is then judged by sim_built alone)."""
+    items = _base()
+    gt = [_iso()] + _decomp()
+    if all(i.ok for i in gt if i.needed):
+        gt += _generated()
+    else:
+        gt.append(Item("gt", "generated data", False, "needs the ISO and the decomp first", ""))
+    items += gt
+    gt_ok = all(i.ok for i in gt if i.needed)
+    items += _dolphin(gt_ok)
+    try:
+        items.append(_frame_data())
+    except Exception:  # noqa: BLE001
+        pass
+    from .sim import native
+    if wsl:
+        items += _sim()
+    elif native.enabled() and native.built():
+        items += _sim_native()
+    else:
+        items.append(Item("sim", "melee-sim-light", sim_built(), "layout dump " + ("present" if sim_built() else "missing"),
+                          "" if sim_built() else NATIVE_FIX if os.name == "nt" else "python -m ssbm.sim build"))
+    items += _replays()
+    return items
+
+
+def ready(items: list[Item]) -> dict[str, str]:
+    """stage -> "" when it is usable, else what holds it back (the first gap, with its fix). The engines and the
+    replay tools need base and gt as well as their own items."""
+    own = {s: next((f"{i.name}: {i.detail}" + (f" -> {i.fix}" if i.fix else "") for i in items
+                    if i.stage == s and i.needed and not i.ok), "") for s in STAGES}
+    out = {}
+    for s in STAGES:
+        before = [] if s == "base" else ["base"] if s == "gt" else ["base", "gt"]
+        out[s] = next((own[b] for b in before if own[b]), "") or own[s]
+    return out
+
+
+def report(items: list[Item]) -> str:
+    lines = [f"doctor: {REPO}", ""]
+    for s, title in STAGES.items():
+        lines.append(title)
+        for i in (x for x in items if x.stage == s):
+            lines.append(f"  {'ok  ' if i.ok else 'MISS' if i.needed else 'note'}  {i.name}: {i.detail}")
+            if i.fix and not i.ok:
+                lines.append(f"        fix: {i.fix}")
+        lines.append("")
+    rd = ready(items)
+    lines.append("Works now: " + (", ".join(s for s in STAGES if s != "base" and not rd[s]) or "nothing yet"))
+    todo = [s for s in STAGES if rd[s]]
+    if todo:
+        lines.append("Not yet:   " + ", ".join(todo))
+        lines.append(f"Next:      {rd[todo[0]].split(' -> ')[-1]}")
+    return "\n".join(lines)
+
+
+# ---- setup --------------------------------------------------------------------------------------------------------------
+def _say(msg: str) -> None:
+    print(f"== {msg}", flush=True)
+
+
+def _write_local_toml(iso: Path) -> bool:
+    p = REPO / "local.toml"
+    if not iso.is_file():
+        print(f"   {iso} does not exist")
+        return False
+    if p.exists():
+        print(f'   local.toml exists: add this line to it yourself:  iso_path = "{iso.as_posix()}"')
+        return False
+    p.write_text("# local settings, never committed; local.toml.example lists every key\n"
+                 f'iso_path = "{iso.as_posix()}"\n', encoding="utf-8")
+    print(f"   wrote {p}")
+    return True
+
+
+def _fetch_decomp_archive() -> bool:
+    """Without git: GitHub's archive of the pinned commit (5 MB), unpacked into external/melee-decomp. The commit is
+    in the URL and GitHub stamps it into the zip's comment and top folder, which is what is checked (the archive's
+    bytes are generated on request, so there is no fixed file hash to pin)."""
+    import urllib.request
+    import zipfile
+    EXTERNAL.mkdir(parents=True, exist_ok=True)
+    tmp = EXTERNAL / "melee-decomp.zip.part"
+    print(f"   downloading {DECOMP_ZIP}")
+    req = urllib.request.Request(DECOMP_ZIP, headers={"User-Agent": config.USER_AGENT})
+    with urllib.request.urlopen(req, timeout=120) as r, tmp.open("wb") as f:
+        shutil.copyfileobj(r, f)
+    top = f"melee-{DECOMP_REV}/"
+    try:
+        with zipfile.ZipFile(tmp) as zf:
+            names = zf.namelist()
+            if zf.comment.decode("ascii", "replace").strip() != DECOMP_REV or not all(n.startswith(top) for n in names):
+                print(f"   the archive is not commit {DECOMP_REV[:7]}: not unpacked")
+                return False
+            for n in names:
+                rel = n[len(top):]
+                if not rel or n.endswith("/"):
+                    continue
+                out = DECOMP / rel
+                if DECOMP.resolve() not in out.resolve().parents:
+                    continue
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(zf.read(n))
+    finally:
+        tmp.unlink(missing_ok=True)
+    (DECOMP / ".rev").write_text(DECOMP_REV + "\n", encoding="utf-8")
+    return True
+
+
+def _fetch_decomp() -> bool:
+    """external/melee-decomp at DECOMP_REV: one commit, no history (git fetch --depth 1 of that commit; where git is
+    not installed, the commit's archive from GitHub)."""
+    if not shutil.which("git"):
+        try:
+            return _fetch_decomp_archive()
+        except OSError as e:
+            print(f"   download failed ({e})")
+            return False
+    DECOMP.mkdir(parents=True, exist_ok=True)
+    g = ["git", "-C", str(DECOMP)]
+    steps = [["git", "init", "-q", str(DECOMP)], g + ["remote", "add", "origin", DECOMP_URL],
+             g + ["fetch", "-q", "--depth", "1", "origin", DECOMP_REV], g + ["checkout", "-q", "-f", "FETCH_HEAD"]]
+    if (DECOMP / ".git").exists():
+        # A run that was cut short (the window closed, the download dropped, setup cancelled) leaves git's lock files
+        # behind, and git then refuses every later fetch ("another git process seems to be running"), so setup could
+        # never finish. This folder is only filled here, and only while its sources are missing, so a lock is stale.
+        for lock in (DECOMP / ".git").rglob("*.lock"):
+            try:
+                lock.unlink()
+            except OSError:
+                pass
+        named = subprocess.run(g + ["remote", "get-url", "origin"], capture_output=True, creationflags=_NO_WINDOW)
+        steps = steps[2:] if named.returncode == 0 else steps[1:]       # cut short before the remote was named
+    for s in steps:
+        if subprocess.call(s):
+            print("   failed: " + " ".join(s))
+            return False
+    return True
+
+
+def _sha256(p: Path) -> str:
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _unpackers(archive: Path, dest: Path) -> list[list[str]]:
+    seven = [shutil.which(n) for n in ("7z", "7zz", "7za", "7zr")]
+    seven += [str(Path(os.environ.get(v, "")) / "7-Zip" / "7z.exe") for v in ("ProgramFiles", "ProgramFiles(x86)")
+              if os.environ.get(v)]
+    out = [[s, "x", "-y", f"-o{dest}", str(archive)] for s in seven if s and Path(s).exists()]
+    tar = shutil.which("tar")                      # Windows 11's bsdtar reads .7z; Windows 10's has no LZMA
+    return out + ([[tar, "-xf", str(archive), "-C", str(dest)]] if tar else [])
+
+
+def _fetch_7zr() -> Path | None:
+    """7-Zip's own standalone console unpacker (0.6 MB) into external/, for a PC with no 7-Zip: one pinned release,
+    SHA-256 checked. Returns its path, or None when the download fails the check."""
+    import urllib.request
+    exe = EXTERNAL / "7zr.exe"
+    if exe.exists() and _sha256(exe) == SEVENZR_SHA256:
+        return exe
+    print(f"   no 7-Zip on this PC: downloading its standalone unpacker {SEVENZR_URL}")
+    req = urllib.request.Request(SEVENZR_URL, headers={"User-Agent": config.USER_AGENT})
+    tmp = exe.with_suffix(".part")
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r, tmp.open("wb") as f:
+            shutil.copyfileobj(r, f)
+    except OSError as e:
+        print(f"   download failed ({e})")
+        tmp.unlink(missing_ok=True)
+        return None
+    if _sha256(tmp) != SEVENZR_SHA256:
+        tmp.unlink()
+        print("   its SHA-256 is not the pinned one: not used")
+        return None
+    tmp.replace(exe)
+    return exe
+
+
+def _fetch_dolphin() -> bool:
+    """Download the release asset to external/, verify its SHA-256, unpack it into external/dolphin-scripting."""
+    import urllib.request
+    dest = EXTERNAL / "dolphin-scripting"
+    archive = EXTERNAL / DOLPHIN_ASSET
+    EXTERNAL.mkdir(parents=True, exist_ok=True)
+    if not (archive.exists() and _sha256(archive) == DOLPHIN_SHA256):
+        print(f"   downloading {DOLPHIN_URL}")
+        req = urllib.request.Request(DOLPHIN_URL, headers={"User-Agent": config.USER_AGENT})
+        tmp = archive.with_suffix(".part")
+        with urllib.request.urlopen(req, timeout=120) as r, tmp.open("wb") as f:
+            shutil.copyfileobj(r, f)
+        if _sha256(tmp) != DOLPHIN_SHA256:
+            tmp.unlink()
+            print(f"   the download's SHA-256 is not the release's ({DOLPHIN_SHA256}): not unpacked. Get it by hand from "
+                  f"{DOLPHIN_PAGE}")
+            return False
+        tmp.replace(archive)
+    dest.mkdir(parents=True, exist_ok=True)
+
+    def unpack(cmds: list[list[str]]) -> bool:
+        for cmd in cmds:
+            try:
+                _run(cmd, timeout=600)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            if (dest / "Dolphin.exe").exists() and (dest / "python-embed").is_dir():
+                archive.unlink()
+                print(f"   unpacked into {_rel(dest)}")
+                return True
+        return False
+
+    if unpack(_unpackers(archive, dest)):
+        return True
+    seven = _fetch_7zr()
+    if seven and unpack([[str(seven), "x", "-y", f"-o{dest}", str(archive)]]):
+        return True
+    print(f"   {_rel(archive)} is downloaded and verified, but nothing here can unpack a .7z: unpack it into "
+          f"{_rel(dest)} with 7-Zip (7-zip.org), then run the doctor again")
+    return False
+
+
+def setup(iso: str | None = None, dolphin: bool = False, sim: bool = False) -> int:
+    """The steps that need no decision, each only when its result is missing. Returns the final check's exit code.
+    sim: build melee-sim-light on Windows itself (ssbm.sim.native.build) unless a sim is already built here; it needs
+    the disc image and the decomp, so it comes last."""
+    if iso:
+        _say("local.toml")
+        _write_local_toml(Path(iso).expanduser())
+    if not (DECOMP / "src" / "melee" / "ft" / "types.h").exists():
+        _say(f"decomp -> {_rel(DECOMP)} (commit {DECOMP_REV[:7]})")
+        _fetch_decomp()
+    if dolphin and not (dolphin_dir() / "Dolphin.exe").exists():
+        _say(f"Felk's scripting Dolphin -> {_rel(EXTERNAL / 'dolphin-scripting')}")
+        try:
+            _fetch_dolphin()
+        except OSError as e:
+            print(f"   download failed ({e}): get {DOLPHIN_ASSET} from {DOLPHIN_PAGE}")
+    if _iso().ok and all(i.ok for i in _decomp() if i.needed):
+        for item, mod, args in zip(_generated(), ("ssbm.gt.fighters", "ssbm.gt.stages", "ssbm.gt.common"),
+                                   (["export"], ["export"], [])):
+            if not item.ok:
+                _say(f"python -m {mod} {' '.join(args)}".rstrip())
+                subprocess.call([sys.executable, "-m", mod] + args, cwd=REPO)
+    if sim:
+        from .sim import native
+        if native.built() or sim_built():
+            pass
+        elif not (_iso().ok and all(i.ok for i in _decomp() if i.needed)):
+            print("   the sim is built after the disc image and the decomp are in place: see the check below")
+        else:
+            _say(f"melee-sim-light, built on this PC -> {_rel(native.home())}")
+            try:
+                native.build(say=lambda m: print(f"   {m.removeprefix('== ')}", flush=True))
+            except native.NativeError as e:
+                print(f"   the sim was not built: {e}")
+            except OSError as e:
+                print(f"   the sim was not built (download or file error: {e}); run setup again to resume")
+    print()
+    items = check()
+    print(report(items))
+    return 1 if ready(items)["gt"] else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m ssbm.doctor", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", nargs="?", default="check", choices=["check", "setup"])
+    ap.add_argument("--iso", help="setup: your NTSC 1.02 disc image; written to local.toml as iso_path")
+    ap.add_argument("--dolphin", action="store_true", help="setup: download Felk's scripting Dolphin (24 MB)")
+    ap.add_argument("--sim", action="store_true",
+                    help="setup: build the sim on Windows itself (78 MB compiler download, a few minutes; no WSL)")
+    ap.add_argument("--json", action="store_true", help="check: items and stage readiness as JSON")
+    a = ap.parse_args(argv)
+    if a.cmd == "setup":
+        return setup(a.iso, a.dolphin, a.sim)
+    items = check()
+    if a.json:
+        print(json.dumps({"repo": str(REPO), "items": [asdict(i) for i in items], "ready": ready(items)}, indent=1))
+    else:
+        print(report(items))
+    return 1 if ready(items)["gt"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

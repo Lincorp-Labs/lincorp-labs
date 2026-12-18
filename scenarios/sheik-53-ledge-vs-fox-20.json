@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "name": "sheik 53 ledge vs fox 20",
+  "stage": "GrNBa.dat",
+  "players": [
+    {
+      "port": 1,
+      "character": "Sk",
+      "costume": 0,
+      "x": -71.2,
+      "y": -19.88,
+      "facing": 1,
+      "percent": 53.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "ledge_hang",
+        "action_state": "ftCo_MS_Wait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": {
+        "side": "left"
+      }
+    },
+    {
+      "port": 2,
+      "character": "Fx",
+      "costume": 0,
+      "x": -50.0,
+      "y": 0.0,
+      "facing": -1,
+      "percent": 20.0,
+      "stocks": 4,
+      "shield": 60.0,
+      "jumps_used": 0,
+      "state": {
+        "preset": "standing",
+        "action_state": "ftCo_MS_Wait",
+        "frame": 0
+      },
+      "velocity": {
+        "self": [
+          0.0,
+          0.0
+        ],
+        "kb": [
+          0.0,
+          0.0
+        ]
+      },
+      "timers": {
+        "hitlag": 0,
+        "hitstun": 0,
+        "intangible": 0,
+        "ledge_intangible": 0
+      },
+      "ledge": null
+    }
+  ],
+  "focus": 1,
+  "notes": "",
+  "created": "2026-10-03T17:46:31",
+  "updated": "2026-10-03T17:46:31"
+}

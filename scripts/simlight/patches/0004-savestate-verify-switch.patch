@@ -1,0 +1,36 @@
+diff --git a/src/runtime/savestate.c b/src/runtime/savestate.c
+index 04f45ef3..0a760bb4 100644
+--- a/src/runtime/savestate.c
++++ b/src/runtime/savestate.c
+@@ -225,6 +225,11 @@ static uint64_t layout_hash(void)
+     return hash;
+ }
+ 
++/* ssbm (melee project): the artifact hash is a byte-at-a-time FNV over the whole ~1 MB state, about 1 ms on every
++ * save and restore. A state kept in the same process's memory cannot be damaged in transit, so the worker turns it
++ * off for those (0: no hash written, none checked) and on around files. */
++__attribute__((visibility("default"))) int msl_savestate_verify = 1;
++
+ static uint64_t artifact_hash(const MslSavestateHeader* source,
+                               const void* match, const void* arena,
+                               size_t arena_used)
+@@ -489,8 +494,8 @@ int msl_core_match_save(const MslCoreMatch* match, void* buffer,
+         return -1;
+     }
+ #endif
+-    header.artifact_hash =
+-        artifact_hash(&header, match, match->memory.arena, match->memory.used);
++    header.artifact_hash = msl_savestate_verify ?
++        artifact_hash(&header, match, match->memory.arena, match->memory.used) : 0;
+     memcpy(buffer, &header, sizeof(header));
+     memcpy((uint8_t*) buffer + sizeof(header), match, sizeof(*match));
+     memcpy((uint8_t*) buffer + sizeof(header) + sizeof(*match),
+@@ -539,7 +544,7 @@ static int compatible_header(const MslSavestateHeader* header,
+     if (required > buffer_size) {
+         return 0;
+     }
+-    return header->artifact_hash ==
++    return !msl_savestate_verify || header->artifact_hash ==
+            artifact_hash(header, bytes + sizeof(*header), bytes + prefix,
+                          (size_t) header->arena_used);
+ }

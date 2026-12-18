@@ -1,0 +1,1451 @@
+[
+{
+"q": "how many frames of startup does rest have",
+"intent": "frame_data",
+"args": {
+"char": "Pr",
+"move": "down special"
+},
+"vs": null
+},
+{
+"q": "if i whiff rest how long am i stuck asleep, total lag in frames",
+"intent": "frame_data",
+"args": {
+"char": "Pr",
+"move": "down special"
+},
+"hard": true,
+"vs": null
+},
+{
+"q": "bair landing lag with and without l cancel?",
+"intent": "frame_data",
+"args": {
+"char": "Pr",
+"move": "back air"
+},
+"vs": null
+},
+{
+"q": "pound startup and how long the hitbox stays out",
+"intent": "frame_data",
+"args": {
+"char": "Pr",
+"move": "side special"
+},
+"vs": null
+},
+{
+"q": "jiggs getup attack from ledge, what frame does it hit and how much dmg",
+"intent": "frame_data",
+"args": {
+"char": "Pr",
+"move": "ledge attack"
+},
+"hard": true,
+"vs": null
+},
+{
+"q": "sing frame data? startup and active frames pls",
+"intent": "frame_data",
+"args": {
+"char": "Pr",
+"move": "up special"
+},
+"vs": null
+},
+{
+"q": "whats jigglypuffs weight and fall speed",
+"intent": "move_list",
+"args": {
+"char": "Pr"
+},
+"vs": null
+},
+{
+"q": "puffs jumpsquat is how many frames again? and how many midair jumps does she get",
+"intent": "move_list",
+"args": {
+"char": "Pr"
+},
+"hard": true,
+"vs": null
+},
+{
+"q": "how many invincible frames can i get out of a perfect ledgedash",
+"intent": "ledgedash",
+"args": {
+"char": "Pr"
+},
+"hard": true,
+"vs": null
+},
+{
+"q": "is jiggs ledgedash any good on battlefield, how much galint",
+"intent": "ledgedash",
+"args": {
+"char": "Pr"
+},
+"vs": null
+},
+{
+"q": "max intangibilty on puff ledge dash on yoshis?",
+"intent": "ledgedash",
+"args": {
+"char": "Pr"
+},
+"hard": true,
+"vs": null
+},
+{
+"q": "how do i wall of pain properly, i keep dropping it after 2 bairs",
+"intent": "lookup",
+"args": {},
+"vs": null
+},
+{
+"q": "how does planking work with puff, whats the best ledge stall",
+"intent": "lookup",
+"args": {},
+"vs": null
+},
+{
+"q": "tips for mixing up my recovery with all 5 jumps and rising pounds",
+"intent": "lookup",
+"args": {},
+"hard": true,
+"vs": null
+},
+{
+"q": "what rest setups should i be labbing first",
+"intent": "lookup",
+"args": {},
+"vs": null
+},
+{
+"q": "is sing ever actually useful or is it a meme, any real setups?",
+"intent": "lookup",
+"args": {},
+"hard": true,
+"vs": null
+},
+{
+"q": "what do puffs usually do out of shield in real games",
+"intent": "replay_oos",
+"args": {
+"char": "Pr"
+},
+"vs": null
+},
+{
+"q": "do puff players mostly tech in place or tech away in actual tournament games",
+"intent": "replay_tech",
+"args": {
+"char": "Pr"
+},
+"hard": true,
+"vs": null
+},
+{
+"q": "in replays what do jigglypuffs pick from the ledge the most",
+"intent": "replay_ledge",
+"args": {
+"char": "Pr"
+},
+"vs": null
+},
+{
+"q": "how often do puffs actually go for rest in real matches and who gets hit first after it",
+"intent": "replay_move",
+"args": {
+"char": "Pr",
+"move": "down special"
+},
+"vs": null
+},
+{
+"q": "list the action state names for jigglypuff",
+"intent": "states",
+"args": {
+"char": "Pr"
+},
+"vs": null
+},
+{
+"q": "whats the action state id for puffs rest",
+"intent": "states",
+"args": {
+"char": "Pr",
+"query": "SpecialLw"
+},
+"hard": true,
+"vs": null
+},
+{
+"q": "fox ftilts my shield, do i get rest out of shield",
+"intent": "scene_oos",
+"args": {
+"attacker": "Fx",
+"move": "forward tilt",
+"defender": "Pr",
+"punish": "down special"
+},
+"vs": "Fx"
+},
+{
+"q": "how early am i dying to fox's uair",
+"intent": "scene_kill",
+"args": {
+"attacker": "Fx",
+"move": "up air",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Fx"
+},
+{
+"q": "does uthrow rest still work on fox if he DIs away",
+"intent": "lookup",
+"args": {},
+"vs": "Fx"
+},
+{
+"q": "can i crouch under fox's jab",
+"intent": "scene_hit",
+"args": {
+"attacker": "Fx",
+"move": "jab",
+"defender": "Pr",
+"posture": "crouch"
+},
+"vs": "Fx"
+},
+{
+"q": "fox dairs my shield on the top plat of battlefield.. does shield drop uair work",
+"intent": "plat_drop",
+"args": {
+"attacker": "Fx",
+"move": "down air",
+"defender": "Pr",
+"punish": "up air",
+"stage": "BF",
+"platform": "top"
+},
+"hard": true,
+"vs": "Fx"
+},
+{
+"q": "which tech option do foxes pick the most against puff in real games",
+"intent": "replay_tech",
+"args": {
+"char": "Fx",
+"vs": "Pr"
+},
+"vs": "Fx"
+},
+{
+"q": "if i fair and fox shines on the exact same frame who wins",
+"intent": "scene_trade",
+"args": {
+"attacker": "Pr",
+"move": "forward air",
+"defender": "Fx",
+"move2": "down special"
+},
+"hard": true,
+"vs": "Fx"
+},
+{
+"q": "do falcos lasers go over my head if i just crouch",
+"intent": "scene_hit",
+"args": {
+"attacker": "Fc",
+"move": "neutral special",
+"defender": "Pr",
+"posture": "crouch"
+},
+"hard": true,
+"vs": "Fc"
+},
+{
+"q": "how minus is falco when he dairs my shield",
+"intent": "shield",
+"args": {
+"attacker": "Fc",
+"move": "down air",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Fc"
+},
+{
+"q": "can i cc falco's ftilt at 15 and rest him",
+"intent": "scene_cc",
+"args": {
+"attacker": "Fc",
+"move": "forward tilt",
+"defender": "Pr",
+"punish": "down special",
+"percent": 15
+},
+"vs": "Fc"
+},
+{
+"q": "does rest kill falco at 50",
+"intent": "scene_kill",
+"args": {
+"attacker": "Pr",
+"move": "down special",
+"defender": "Fc",
+"percent": 50
+},
+"vs": "Fc"
+},
+{
+"q": "how do i edgeguard falco, do i just bair the side b",
+"intent": "lookup",
+"args": {},
+"vs": "Fc"
+},
+{
+"q": "in real games what do falcos do after puff hits their shield",
+"intent": "replay_oos",
+"args": {
+"char": "Fc",
+"vs": "Pr"
+},
+"vs": "Fc"
+},
+{
+"q": "falco shine startup, is it really frame 1",
+"intent": "frame_data",
+"args": {
+"char": "Fc",
+"move": "down special"
+},
+"hard": true,
+"vs": "Fc"
+},
+{
+"q": "does marths fair beat my bair if we both swing on the same frame",
+"intent": "scene_trade",
+"args": {
+"attacker": "Ms",
+"move": "forward air",
+"defender": "Pr",
+"move2": "back air"
+},
+"hard": true,
+"vs": "Ms"
+},
+{
+"q": "does marth up tilt shield poke jiggs",
+"intent": "scene_hit",
+"args": {
+"attacker": "Ms",
+"move": "up tilt",
+"defender": "Pr",
+"posture": "shield"
+},
+"vs": "Ms"
+},
+{
+"q": "how early does a marth tipper kill puff",
+"intent": "scene_kill",
+"args": {
+"attacker": "Ms",
+"move": "forward smash",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Ms"
+},
+{
+"q": "marth grab range on puff?",
+"intent": "scene_range",
+"args": {
+"attacker": "Ms",
+"move": "grab",
+"defender": "Pr"
+},
+"vs": "Ms"
+},
+{
+"q": "marth uairs my shield while im standing on the yoshis side platform, can i drop through and rest him",
+"intent": "plat_drop",
+"args": {
+"attacker": "Ms",
+"move": "up air",
+"defender": "Pr",
+"punish": "down special",
+"stage": "YS",
+"platform": "left"
+},
+"hard": true,
+"vs": "Ms"
+},
+{
+"q": "how am i supposed to approach marth without eating a fair every time",
+"intent": "lookup",
+"args": {},
+"vs": "Ms"
+},
+{
+"q": "marth dash attack on my shield, is bair oos fast enough to punish it",
+"intent": "scene_oos",
+"args": {
+"attacker": "Ms",
+"move": "dash attack",
+"defender": "Pr",
+"punish": "back air"
+},
+"hard": true,
+"vs": "Ms"
+},
+{
+"q": "sheik matchup tips for puff? i keep losing neutral to ftilt and needles",
+"intent": "lookup",
+"args": {},
+"hard": true,
+"vs": "Sk"
+},
+{
+"q": "does sheiks grab whiff if im crouching",
+"intent": "scene_hit",
+"args": {
+"attacker": "Sk",
+"move": "grab",
+"defender": "Pr",
+"posture": "crouch"
+},
+"vs": "Sk"
+},
+{
+"q": "what percent does sheik fair kill jiggs",
+"intent": "scene_kill",
+"args": {
+"attacker": "Sk",
+"move": "forward air",
+"defender": "Pr"
+},
+"vs": "Sk"
+},
+{
+"q": "frame advantage for sheik when she ftilts my shield?",
+"intent": "shield",
+"args": {
+"attacker": "Sk",
+"move": "forward tilt",
+"defender": "Pr"
+},
+"vs": "Sk"
+},
+{
+"q": "at 40 can i crouch cancel sheiks dash attack then rest",
+"intent": "scene_cc",
+"args": {
+"attacker": "Sk",
+"move": "dash attack",
+"defender": "Pr",
+"punish": "down special",
+"percent": 40
+},
+"vs": "Sk"
+},
+{
+"q": "how often do sheiks actually throw needles against puff in real matches",
+"intent": "replay_move",
+"args": {
+"char": "Sk",
+"move": "neutral special",
+"vs": "Pr"
+},
+"hard": true,
+"vs": "Sk"
+},
+{
+"q": "my nair vs sheik nair on the same frame, who wins",
+"intent": "scene_trade",
+"args": {
+"attacker": "Pr",
+"move": "neutral air",
+"defender": "Sk",
+"move2": "neutral air"
+},
+"vs": "Sk"
+},
+{
+"q": "captian falcon knee kills puff at what percent",
+"intent": "scene_kill",
+"args": {
+"attacker": "Ca",
+"move": "forward air",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Ca"
+},
+{
+"q": "falcons standing grab, does it miss me when i duck",
+"intent": "scene_hit",
+"args": {
+"attacker": "Ca",
+"move": "grab",
+"defender": "Pr",
+"posture": "crouch"
+},
+"hard": true,
+"vs": "Ca"
+},
+{
+"q": "falcon up smashes my shield -> rest oos, does that work",
+"intent": "scene_oos",
+"args": {
+"attacker": "Ca",
+"move": "up smash",
+"defender": "Pr",
+"punish": "down special"
+},
+"vs": "Ca"
+},
+{
+"q": "which way should i DI falcon's up throw so i dont get kneed",
+"intent": "lookup",
+"args": {},
+"vs": "Ca"
+},
+{
+"q": "what do falcon players do when puff knocks them down in tournament replays, tech in place? away?",
+"intent": "replay_tech",
+"args": {
+"char": "Ca",
+"vs": "Pr"
+},
+"hard": true,
+"vs": "Ca"
+},
+{
+"q": "how far out does my bair reach on falcon",
+"intent": "scene_range",
+"args": {
+"attacker": "Pr",
+"move": "back air",
+"defender": "Ca"
+},
+"vs": "Ca"
+},
+{
+"q": "can peach cc my bair and dsmash me at 30",
+"intent": "scene_cc",
+"args": {
+"attacker": "Pr",
+"move": "back air",
+"defender": "Pe",
+"punish": "down smash",
+"percent": 30
+},
+"hard": true,
+"vs": "Pe"
+},
+{
+"q": "what % does rest start killing peach",
+"intent": "scene_kill",
+"args": {
+"attacker": "Pr",
+"move": "down special",
+"defender": "Pe"
+},
+"vs": "Pe"
+},
+{
+"q": "does peach dsmash poke through my shield",
+"intent": "scene_hit",
+"args": {
+"attacker": "Pe",
+"move": "down smash",
+"defender": "Pr",
+"posture": "shield"
+},
+"vs": "Pe"
+},
+{
+"q": "what beats peachs float cancel pressure as puff",
+"intent": "lookup",
+"args": {},
+"vs": "Pe"
+},
+{
+"q": "how long does it take peach to pull a turnip, frame wise",
+"intent": "frame_data",
+"args": {
+"char": "Pe",
+"move": "down special"
+},
+"hard": true,
+"vs": "Pe"
+},
+{
+"q": "peach fairs my shield on a platform, do i get a shield drop nair",
+"intent": "plat_drop",
+"args": {
+"attacker": "Pe",
+"move": "forward air",
+"defender": "Pr",
+"punish": "neutral air"
+},
+"vs": "Pe"
+},
+{
+"q": "any advice vs ice climbers? how do i not get grabbed and wobbled",
+"intent": "lookup",
+"args": {},
+"vs": "Pp"
+},
+{
+"q": "does rest kill popo at 35",
+"intent": "scene_kill",
+"args": {
+"attacker": "Pr",
+"move": "down special",
+"defender": "Pp",
+"percent": 35
+},
+"hard": true,
+"vs": "Pp"
+},
+{
+"q": "ics dsmash on my shield, can i shield grab it",
+"intent": "scene_oos",
+"args": {
+"attacker": "Pp",
+"move": "down smash",
+"defender": "Pr",
+"punish": "grab"
+},
+"hard": true,
+"vs": "Pp"
+},
+{
+"q": "bair vs ice climbers fsmash, who wins",
+"intent": "scene_trade",
+"args": {
+"attacker": "Pr",
+"move": "back air",
+"defender": "Pp",
+"move2": "forward smash"
+},
+"vs": "Pp"
+},
+{
+"q": "is nair safe on icies shield",
+"intent": "shield",
+"args": {
+"attacker": "Pr",
+"move": "neutral air",
+"defender": "Pp"
+},
+"hard": true,
+"vs": "Pp"
+},
+{
+"q": "what do ice climbers do oos in real games after puff hits their shield",
+"intent": "replay_oos",
+"args": {
+"char": "Pp",
+"vs": "Pr"
+},
+"vs": "Pp"
+},
+{
+"q": "does samus dtilt reach me from 28 units away",
+"intent": "scene_hit",
+"args": {
+"attacker": "Ss",
+"move": "down tilt",
+"defender": "Pr",
+"distance": 28
+},
+"vs": "Ss"
+},
+{
+"q": "samus full charge shot kills puff at what %",
+"intent": "scene_kill",
+"args": {
+"attacker": "Ss",
+"move": "neutral special",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Ss"
+},
+{
+"q": "how to edgeguard samus when she bomb jumps back to stage",
+"intent": "lookup",
+"args": {},
+"vs": "Ss"
+},
+{
+"q": "can i crouch cancel samus ftilt and rest her",
+"intent": "scene_cc",
+"args": {
+"attacker": "Ss",
+"move": "forward tilt",
+"defender": "Pr",
+"punish": "down special"
+},
+"vs": "Ss"
+},
+{
+"q": "how far does samus grapple grab reach on puff",
+"intent": "scene_range",
+"args": {
+"attacker": "Ss",
+"move": "grab",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Ss"
+},
+{
+"q": "samus fsmash hits my shield on the left platform of dreamland, can i shield drop bair",
+"intent": "plat_drop",
+"args": {
+"attacker": "Ss",
+"move": "forward smash",
+"defender": "Pr",
+"punish": "back air",
+"stage": "DL",
+"platform": "left"
+},
+"vs": "Ss"
+},
+{
+"q": "does pikachus fsmash shield poke puff",
+"intent": "scene_hit",
+"args": {
+"attacker": "Pk",
+"move": "forward smash",
+"defender": "Pr",
+"posture": "shield"
+},
+"vs": "Pk"
+},
+{
+"q": "how do i edgeguard pikachus up b, it goes two directions",
+"intent": "lookup",
+"args": {},
+"vs": "Pk"
+},
+{
+"q": "pika usmash kills me at what percent",
+"intent": "scene_kill",
+"args": {
+"attacker": "Pk",
+"move": "up smash",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Pk"
+},
+{
+"q": "is bair safe on pikachu's shield",
+"intent": "shield",
+"args": {
+"attacker": "Pr",
+"move": "back air",
+"defender": "Pk"
+},
+"vs": "Pk"
+},
+{
+"q": "doc dsmashes me at 25, can i cc it and rest",
+"intent": "scene_cc",
+"args": {
+"attacker": "Dr",
+"move": "down smash",
+"defender": "Pr",
+"punish": "down special",
+"percent": 25
+},
+"hard": true,
+"vs": "Dr"
+},
+{
+"q": "dr mario up b startup frames",
+"intent": "frame_data",
+"args": {
+"char": "Dr",
+"move": "up special"
+},
+"vs": "Dr"
+},
+{
+"q": "does puffs bair beat doc's bair",
+"intent": "scene_trade",
+"args": {
+"attacker": "Pr",
+"move": "back air",
+"defender": "Dr",
+"move2": "back air"
+},
+"hard": true,
+"vs": "Dr"
+},
+{
+"q": "doc nairs my shield on the fod platform, shield drop rest?",
+"intent": "plat_drop",
+"args": {
+"attacker": "Dr",
+"move": "neutral air",
+"defender": "Pr",
+"punish": "down special",
+"stage": "FoD"
+},
+"hard": true,
+"vs": "Dr"
+},
+{
+"q": "does my ftilt hit yoshi if hes standing 14 units away",
+"intent": "scene_hit",
+"args": {
+"attacker": "Pr",
+"move": "forward tilt",
+"defender": "Ys",
+"distance": 14
+},
+"vs": "Ys"
+},
+{
+"q": "how heavy is yoshi and how fast does he fall",
+"intent": "move_list",
+"args": {
+"char": "Ys"
+},
+"vs": "Ys"
+},
+{
+"q": "how do i get through yoshis double jump armor when im edgeguarding him",
+"intent": "lookup",
+"args": {},
+"vs": "Ys"
+},
+{
+"q": "can i rest oos if yoshi dsmashes my sheild",
+"intent": "scene_oos",
+"args": {
+"attacker": "Ys",
+"move": "down smash",
+"defender": "Pr",
+"punish": "down special"
+},
+"hard": true,
+"vs": "Ys"
+},
+{
+"q": "luigi keeps wavedashing in and nairing me, what do i do in that matchup",
+"intent": "lookup",
+"args": {},
+"hard": true,
+"vs": "Lg"
+},
+{
+"q": "pound range vs luigi? how far does it reach",
+"intent": "scene_range",
+"args": {
+"attacker": "Pr",
+"move": "side special",
+"defender": "Lg"
+},
+"vs": "Lg"
+},
+{
+"q": "luigi nair on my shield, is that safe for him",
+"intent": "shield",
+"args": {
+"attacker": "Lg",
+"move": "neutral air",
+"defender": "Pr"
+},
+"vs": "Lg"
+},
+{
+"q": "luigi dairs my shield on the right platform on stadium, can i shield drop fair",
+"intent": "plat_drop",
+"args": {
+"attacker": "Lg",
+"move": "down air",
+"defender": "Pr",
+"punish": "forward air",
+"stage": "PS",
+"platform": "right"
+},
+"hard": true,
+"vs": "Lg"
+},
+{
+"q": "does ganons jab go over a crouching puff",
+"intent": "scene_hit",
+"args": {
+"attacker": "Gn",
+"move": "jab",
+"defender": "Pr",
+"posture": "crouch"
+},
+"vs": "Gn"
+},
+{
+"q": "ganondorf fair kills me at what percent",
+"intent": "scene_kill",
+"args": {
+"attacker": "Gn",
+"move": "forward air",
+"defender": "Pr"
+},
+"vs": "Gn"
+},
+{
+"q": "who wins, my pound or ganons ftilt, if they come out together",
+"intent": "scene_trade",
+"args": {
+"attacker": "Pr",
+"move": "side special",
+"defender": "Gn",
+"move2": "forward tilt"
+},
+"hard": true,
+"vs": "Gn"
+},
+{
+"q": "gannon down tilts my shield, do i get a shield grab",
+"intent": "scene_oos",
+"args": {
+"attacker": "Gn",
+"move": "down tilt",
+"defender": "Pr",
+"punish": "grab"
+},
+"hard": true,
+"vs": "Gn"
+},
+{
+"q": "mario up smash startup + active frames",
+"intent": "frame_data",
+"args": {
+"char": "Mr",
+"move": "up smash"
+},
+"vs": "Mr"
+},
+{
+"q": "whats my frame advantage if i falling fair marios shield",
+"intent": "shield",
+"args": {
+"attacker": "Pr",
+"move": "forward air",
+"defender": "Mr"
+},
+"hard": true,
+"vs": "Mr"
+},
+{
+"q": "does my dash attack hit mario from 20 units when hes at 60%",
+"intent": "scene_hit",
+"args": {
+"attacker": "Pr",
+"move": "dash attack",
+"defender": "Mr",
+"distance": 20,
+"percent": 60
+},
+"hard": true,
+"vs": "Mr"
+},
+{
+"q": "mario fairs my shield on the top platform, can i shield drop up air",
+"intent": "plat_drop",
+"args": {
+"attacker": "Mr",
+"move": "forward air",
+"defender": "Pr",
+"punish": "up air",
+"platform": "top"
+},
+"vs": "Mr"
+},
+{
+"q": "is upthrow rest guaranteed on dk or do i need another setup",
+"intent": "lookup",
+"args": {},
+"vs": "Dk"
+},
+{
+"q": "how often do donkey kongs go for bair against puff in real games, and who gets hit first after",
+"intent": "replay_move",
+"args": {
+"char": "Dk",
+"move": "back air",
+"vs": "Pr"
+},
+"vs": "Dk"
+},
+{
+"q": "dk ftilt, how far out does that thing hit puff",
+"intent": "scene_range",
+"args": {
+"attacker": "Dk",
+"move": "forward tilt",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Dk"
+},
+{
+"q": "dk dash attacks my shield, can i nair out of shield",
+"intent": "scene_oos",
+"args": {
+"attacker": "Dk",
+"move": "dash attack",
+"defender": "Pr",
+"punish": "neutral air"
+},
+"vs": "Dk"
+},
+{
+"q": "does young link dsmash shield poke puff",
+"intent": "scene_hit",
+"args": {
+"attacker": "Cl",
+"move": "down smash",
+"defender": "Pr",
+"posture": "shield"
+},
+"vs": "Cl"
+},
+{
+"q": "yl nair, how long is the hitbox out and whats the landing lag",
+"intent": "frame_data",
+"args": {
+"char": "Cl",
+"move": "neutral air"
+},
+"hard": true,
+"vs": "Cl"
+},
+{
+"q": "how do i get past young links bombs and boomerang wall",
+"intent": "lookup",
+"args": {},
+"vs": "Cl"
+},
+{
+"q": "is young link's ftilt safe on my shield",
+"intent": "shield",
+"args": {
+"attacker": "Cl",
+"move": "forward tilt",
+"defender": "Pr"
+},
+"vs": "Cl"
+},
+{
+"q": "does links hookshot grab miss a crouching puff",
+"intent": "scene_hit",
+"args": {
+"attacker": "Lk",
+"move": "grab",
+"defender": "Pr",
+"posture": "crouch"
+},
+"hard": true,
+"vs": "Lk"
+},
+{
+"q": "can i cc links nair at 25 then grab him",
+"intent": "scene_cc",
+"args": {
+"attacker": "Lk",
+"move": "neutral air",
+"defender": "Pr",
+"punish": "grab",
+"percent": 25
+},
+"vs": "Lk"
+},
+{
+"q": "does links up b kill puff at 80",
+"intent": "scene_kill",
+"args": {
+"attacker": "Lk",
+"move": "up special",
+"defender": "Pr",
+"percent": 80
+},
+"vs": "Lk"
+},
+{
+"q": "what do links usually do from the ledge against puff in real games",
+"intent": "replay_ledge",
+"args": {
+"char": "Lk",
+"vs": "Pr"
+},
+"vs": "Lk"
+},
+{
+"q": "what % do i die to zeldas fair sweetspot (the lightning kick)",
+"intent": "scene_kill",
+"args": {
+"attacker": "Zd",
+"move": "forward air",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Zd"
+},
+{
+"q": "how far does zeldas dsmash reach on puff",
+"intent": "scene_range",
+"args": {
+"attacker": "Zd",
+"move": "down smash",
+"defender": "Pr"
+},
+"vs": "Zd"
+},
+{
+"q": "best way to edgeguard zeldas teleport?",
+"intent": "lookup",
+"args": {},
+"vs": "Zd"
+},
+{
+"q": "is pound safe on zeldas shield",
+"intent": "shield",
+"args": {
+"attacker": "Pr",
+"move": "side special",
+"defender": "Zd"
+},
+"vs": "Zd"
+},
+{
+"q": "my fair vs roys nair, who wins",
+"intent": "scene_trade",
+"args": {
+"attacker": "Pr",
+"move": "forward air",
+"defender": "Fe",
+"move2": "neutral air"
+},
+"vs": "Fe"
+},
+{
+"q": "does roys dtilt poke under my shield",
+"intent": "scene_hit",
+"args": {
+"attacker": "Fe",
+"move": "down tilt",
+"defender": "Pr",
+"posture": "shield"
+},
+"hard": true,
+"vs": "Fe"
+},
+{
+"q": "roy fsmash hits my shield, do i get rest oos",
+"intent": "scene_oos",
+"args": {
+"attacker": "Fe",
+"move": "forward smash",
+"defender": "Pr",
+"punish": "down special"
+},
+"vs": "Fe"
+},
+{
+"q": "how fast does roy fall? and whats his weight",
+"intent": "move_list",
+"args": {
+"char": "Fe"
+},
+"vs": "Fe"
+},
+{
+"q": "how do i play the mewtwo matchup as jiggs, he just teleports away from everything",
+"intent": "lookup",
+"args": {},
+"vs": "Mt"
+},
+{
+"q": "mewtwo dtilt on my shield, safe or not",
+"intent": "shield",
+"args": {
+"attacker": "Mt",
+"move": "down tilt",
+"defender": "Pr"
+},
+"vs": "Mt"
+},
+{
+"q": "how far does mewtwos fair reach vs puff",
+"intent": "scene_range",
+"args": {
+"attacker": "Mt",
+"move": "forward air",
+"defender": "Pr"
+},
+"vs": "Mt"
+},
+{
+"q": "m2 up throw damage and knockback numbers",
+"intent": "frame_data",
+"args": {
+"char": "Mt",
+"move": "up throw"
+},
+"hard": true,
+"vs": "Mt"
+},
+{
+"q": "is g&w bair safe on shield vs puff",
+"intent": "shield",
+"args": {
+"attacker": "Gw",
+"move": "back air",
+"defender": "Pr"
+},
+"hard": true,
+"vs": "Gw"
+},
+{
+"q": "does gnw dtilt shield poke puff",
+"intent": "scene_hit",
+"args": {
+"attacker": "Gw",
+"move": "down tilt",
+"defender": "Pr",
+"posture": "shield"
+},
+"hard": true,
+"vs": "Gw"
+},
+{
+"q": "game and watch fsmashes my shield on the top platform of yoshis, does shield drop rest work",
+"intent": "plat_drop",
+"args": {
+"attacker": "Gw",
+"move": "forward smash",
+"defender": "Pr",
+"punish": "down special",
+"stage": "YS",
+"platform": "top"
+},
+"vs": "Gw"
+},
+{
+"q": "does puff have any rest combos on game and watch since hes so light",
+"intent": "lookup",
+"args": {},
+"hard": true,
+"vs": "Gw"
+},
+{
+"q": "ness back throw damage?",
+"intent": "frame_data",
+"args": {
+"char": "Ns",
+"move": "back throw"
+},
+"vs": "Ns"
+},
+{
+"q": "ness fair vs my bair, who wins the trade if theyre on the same frame",
+"intent": "scene_trade",
+"args": {
+"attacker": "Ns",
+"move": "forward air",
+"defender": "Pr",
+"move2": "back air"
+},
+"hard": true,
+"vs": "Ns"
+},
+{
+"q": "what can ness do oos if i dash attack his shield",
+"intent": "shield",
+"args": {
+"attacker": "Pr",
+"move": "dash attack",
+"defender": "Ns"
+},
+"hard": true,
+"vs": "Ns"
+},
+{
+"q": "how often do ness players use pk fire against puff in real games",
+"intent": "replay_move",
+"args": {
+"char": "Ns",
+"move": "side special",
+"vs": "Pr"
+},
+"hard": true,
+"vs": "Ns"
+},
+{
+"q": "if i dash attack bowsers shield can he up b out of shield",
+"intent": "scene_oos",
+"args": {
+"attacker": "Pr",
+"move": "dash attack",
+"defender": "Kp",
+"punish": "up special"
+},
+"hard": true,
+"vs": "Kp"
+},
+{
+"q": "does bowser fsmash kill me at 40",
+"intent": "scene_kill",
+"args": {
+"attacker": "Kp",
+"move": "forward smash",
+"defender": "Pr",
+"percent": 40
+},
+"vs": "Kp"
+},
+{
+"q": "what are good combos on bowser as puff",
+"intent": "lookup",
+"args": {},
+"vs": "Kp"
+},
+{
+"q": "can bowser crouch cancel my nair at 60 and grab me",
+"intent": "scene_cc",
+"args": {
+"attacker": "Pr",
+"move": "neutral air",
+"defender": "Kp",
+"punish": "grab",
+"percent": 60
+},
+"hard": true,
+"vs": "Kp"
+},
+{
+"q": "how many jumps does kirby have and whats his air speed",
+"intent": "move_list",
+"args": {
+"char": "Kb"
+},
+"vs": "Kb"
+},
+{
+"q": "puff uair vs kirby dair, who wins",
+"intent": "scene_trade",
+"args": {
+"attacker": "Pr",
+"move": "up air",
+"defender": "Kb",
+"move2": "down air"
+},
+"vs": "Kb"
+},
+{
+"q": "does my grab whiff on a crouching kirby",
+"intent": "scene_hit",
+"args": {
+"attacker": "Pr",
+"move": "grab",
+"defender": "Kb",
+"posture": "crouch"
+},
+"hard": true,
+"vs": "Kb"
+},
+{
+"q": "kirby up tilt startup?",
+"intent": "frame_data",
+"args": {
+"char": "Kb",
+"move": "up tilt"
+},
+"vs": "Kb"
+},
+{
+"q": "when does my fsmash kill pichu",
+"intent": "scene_kill",
+"args": {
+"attacker": "Pr",
+"move": "forward smash",
+"defender": "Pc"
+},
+"vs": "Pc"
+},
+{
+"q": "which of my moves are safe on pichus shield",
+"intent": "shield",
+"args": {
+"attacker": "Pr",
+"defender": "Pc"
+},
+"hard": true,
+"vs": "Pc"
+},
+{
+"q": "how far does my dtilt reach on pichu",
+"intent": "scene_range",
+"args": {
+"attacker": "Pr",
+"move": "down tilt",
+"defender": "Pc"
+},
+"vs": "Pc"
+},
+{
+"q": "what do pichus do from the ledge in real matches",
+"intent": "replay_ledge",
+"args": {
+"char": "Pc"
+},
+"vs": "Pc"
+},
+{
+"q": "in my own replays what do i usually do when someone hits my shield",
+"intent": "replay_oos",
+"args": {
+"char": "Pr",
+"set": "mine"
+}
+},
+{
+"q": "how many of my rests actually connect vs falcon in my games",
+"intent": "replay_move",
+"args": {
+"char": "Pr",
+"move": "down special",
+"vs": "Ca",
+"set": "mine"
+}
+},
+{
+"q": "am i getting any galint on my ledgedashes, check my replays",
+"intent": "replay_ledgedash",
+"args": {
+"char": "Pr",
+"set": "mine"
+}
+},
+{
+"q": "from my matches, what do i pick from ledge against marth",
+"intent": "replay_ledge",
+"args": {
+"char": "Pr",
+"vs": "Ms",
+"set": "mine"
+}
+}
+]
