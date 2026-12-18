@@ -208,8 +208,15 @@ def test(attacker: str, move: str, victim: str, family=None, outcome=None, perce
             return
         _merge_save(path, store)
 
+    errs: list = []
     with EnginePool(lib.scenario(sel[0], attacker, attacker_dx, percents[0], start), workers, backend="sim") as pool:
         def work(eng) -> None:
+            try:
+                _work(eng)
+            except BaseException as e:  # noqa: BLE001 - raised below: an engine's failure is not a finished run
+                errs.append(e)
+
+        def _work(eng) -> None:
             while True:
                 try:
                     s, p, ws = jobs.get_nowait()
@@ -283,6 +290,11 @@ def test(attacker: str, move: str, victim: str, family=None, outcome=None, perce
             th.join()
     store.update({"attacker": attacker, "move": move, "victim": victim, "dx": attacker_dx, "margin": margin})
     save()
+    if errs:
+        # until 2026-12-18 an engine's failure ended its thread alone and the run reported itself done; the cells
+        # finished before it are whole and kept (saved above), the rest are missing and a rerun fills them in
+        raise RuntimeError(f"{len(errs)} of {len(ths)} engines failed; {len(store['cells'])} cells stored, rerun to "
+                           f"fill in the rest") from errs[0]
     progress(f"-> {path} ({time.time() - t0:.0f}s)")
     return store
 

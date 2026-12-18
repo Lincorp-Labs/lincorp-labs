@@ -191,6 +191,7 @@ def detect(g, opts: dict | None = None) -> list[dict]:
     opts = opts or {}
     if g.me is None or g.opp is None:
         return []
+    g.require()          # pre-2.0 games have no ground id or airborne field: corpus.scan counts them as skipped
     if opts.get("both"):
         pairs = [(g.me, g.opp), (g.opp, g.me)]
     elif opts.get("side") == "attack":

@@ -50,6 +50,15 @@ def _reference() -> Path:
 
 
 REFERENCE = _reference()
+
+
+def refresh_reference() -> Path:
+    """Resolve REFERENCE again (a ranked game fetched, or codes_replay set, since this module was imported) and drop the
+    cached patches; returns it."""
+    global REFERENCE
+    REFERENCE = _reference()
+    _cache.clear()
+    return REFERENCE
 UCF = {0x800C9A44: "dashback (ftCo_Turn_IASA)", 0x800998A4: "shield drop (ftCo_80099894)"}
 DEFAULT = os.environ.get("SSBM_CODES", "ucf,green,vsync")
 # placed in the Tournament Mode region above where ssbm.replay.resim builds (it passes codes="none")

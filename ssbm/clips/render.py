@@ -69,7 +69,7 @@ except ModuleNotFoundError as e:       # Pillow is an optional extra: say how to
     raise ModuleNotFoundError("the clip renderer needs Pillow: pip install Pillow (or pip install -e \".[clips]\")",
                               name="PIL") from e
 
-from ..config import DATA, DECOMP, REPO, local_setting
+from ..config import DATA, DECOMP, REPO, atomic_path, local_setting, write_atomic
 from ..engine import trace as T
 from ..engine.apply import Applier
 from ..engine.felk import Engine
@@ -226,7 +226,7 @@ def capture(name: str, force: bool = False) -> dict:
     if diverged is not None:
         print(f"WARNING: the captured run differs from the checked one from frame {diverged}")
     data = {"spec": {k: v for k, v in s.items() if k != "programs"}, "check": msg, "rows": rows2}
-    (out / "capture.json").write_text(json.dumps(data), encoding="utf-8")
+    write_atomic((out / "capture.json"), json.dumps(data))
     print(f"captured {len(list(cap.glob('c_*.rgb')))} frames -> {cap}")
     return data
 
@@ -319,15 +319,23 @@ def _bar(im: Image.Image, text: str, W: int) -> None:
     d.rectangle((0, top, W, im.height), fill=(0, 0, 0, 200))
     for i, ln in enumerate(lines):
         d.text((12, top + 6 + i * lh), ln, font=fnt, fill=(255, 235, 0, 255))
-def _ffmpeg() -> Path:
-    """SSBM_FFMPEG, else ffmpeg on the PATH, else a portable build under ~/Tools/ffmpeg."""
+def _ffmpeg() -> Path | None:
+    """SSBM_FFMPEG, else `ffmpeg_path` in local.toml, else ffmpeg on the PATH; None when there is none."""
     import os
-    import shutil
-    env = os.environ.get("SSBM_FFMPEG") or shutil.which("ffmpeg")
-    return Path(env) if env else Path.home() / "Tools" / "ffmpeg" / "ffmpeg-master-latest-win64-gpl" / "bin" / "ffmpeg.exe"
+    env = os.environ.get("SSBM_FFMPEG") or local_setting("ffmpeg_path") or shutil.which("ffmpeg")
+    return Path(env) if env else None
 
 
-FFMPEG = _ffmpeg()
+_FOUND = _ffmpeg()
+FFMPEG = _FOUND or Path("ffmpeg")      # importers build commands with it; need_ffmpeg() says what is missing
+
+
+def need_ffmpeg() -> Path:
+    """The ffmpeg to run, or a clear error naming the settings (MP4 output only: GIFs need no ffmpeg)."""
+    if _FOUND is None or not _FOUND.is_file() and not shutil.which(str(_FOUND)):
+        raise RuntimeError(f"ffmpeg not found{f' at {_FOUND}' if _FOUND else ''}: MP4 clips need it. Install ffmpeg and put "
+                           "it on the PATH, or name ffmpeg.exe in local.toml (ffmpeg_path = \"...\") or SSBM_FFMPEG.")
+    return _FOUND
 
 
 def compose(name: str, overlay: bool = True, every: int | None = None, width: int | None = None) -> tuple[list, dict]:
@@ -452,8 +460,10 @@ def gif(name: str, overlay: bool = True) -> Path:
     durs = list(s["_durs"])
     durs[-1] = max(durs[-1], s["hold_ms"])
     path = out / f"{name}.gif"
-    frames[0].save(path, save_all=True, append_images=frames[1:], duration=durs, loop=0, optimize=True)
-    frames[len(frames) // 2].convert("RGB").save(out / f"{name}_peek.png")
+    with atomic_path(path) as tmp, open(tmp, "wb") as fh:       # a stopped render leaves the old GIF, not half of one
+        frames[0].save(fh, format="GIF", save_all=True, append_images=frames[1:], duration=durs, loop=0, optimize=True)
+    with atomic_path(out / f"{name}_peek.png") as tmp, open(tmp, "wb") as fh:
+        frames[len(frames) // 2].convert("RGB").save(fh, format="PNG")
     print(f"{path}: {path.stat().st_size // 1024} KB, {len(frames)} frames" + (" (Discord free limit is 10 MB)" if path.stat().st_size > 10e6 else ""))
     return path
 
@@ -479,7 +489,7 @@ def side_by_side(names: list[str], out_name: str, titles: list[str] | None = Non
     out = OUT / out_name
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{out_name}.mp4"
-    cmd = [str(FFMPEG), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "60",
+    cmd = [str(need_ffmpeg()), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "60",
            "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart",
            str(path)]
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -518,7 +528,7 @@ def video(name: str, overlay: bool = True, crf: int = 26, width: int | None = No
     w, h = frames[0].size
     w, h = w - w % 2, h - h % 2
     path = out / f"{name}{'' if s['_overlay'] or s.get('overlay') is None else '_game'}.mp4"   # without the overlay: its own file
-    cmd = [str(FFMPEG), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "60",
+    cmd = [str(need_ffmpeg()), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "60",
            "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart",
            str(path)]
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)

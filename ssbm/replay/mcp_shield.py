@@ -177,7 +177,8 @@ def shield_episodes(set: str, compare: str | None = None, char=None, vs=None, si
         opts = {"side": side, "within": within, "both": both}
         recs = C.scan(s, partial(SE.detect, opts=opts), char=focus, vs=other, stage=stg, since=since, until=until,
                       me=mine)
-        errs = [r["error"] for r in recs if "error" in r]
+        skipped = sum(1 for r in recs if "skipped" in r)
+        errs = [r["error"] for r in recs if "error" in r and "skipped" not in r]
         recs = [r for r in recs if "error" not in r]
         n_games = len({r["_game"] for r in recs})
         if per == "episode":
@@ -217,6 +218,8 @@ def shield_episodes(set: str, compare: str | None = None, char=None, vs=None, si
             out["list"] = [{k: r[k] for k in KEEP if r.get(k) is not None} for r in recs[:list]]
         if errs:
             out["errors"] = errs[:3] + ([f"... {len(errs) - 3} more"] if len(errs) > 3 else [])
+        if skipped:
+            out["games_skipped_pre_2_0"] = skipped        # recorded before Slippi 2.0: the fields it needs are missing
         out["seconds"] = round(time.time() - t0, 1)
         result[s] = out
     return result
@@ -234,7 +237,7 @@ def smoke(check):
         check("shield_episodes (no replay set here: skipped)", True)
         return
     recs = []
-    for g in itertools.islice(C.games(sets[0], update=False), 60):
+    for g in itertools.islice((g for g in C.games(sets[0], update=False) if not g.old), 60):
         recs += SE.detect(g, {"both": True})
     other = [r["exit"] for r in recs if r["exit"].startswith("other")]
     check(f"shield_episodes finds shield hits ({sets[0]})", len(recs) > 500, f"{len(recs)} hits in 60 games")
@@ -245,7 +248,7 @@ def smoke(check):
     pr = []
     for name in ("ranked/JIGGLYPUFF_master-master", "ranked/SHEIK_master-master"):
         if C.load_index(name):
-            for g in itertools.islice(C.games(name, char="Pr", update=False), 80):
+            for g in itertools.islice((g for g in C.games(name, char="Pr", update=False) if not g.old), 80):
                 pr += SE.detect(g)
             break
     if not pr:

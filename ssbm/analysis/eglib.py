@@ -44,7 +44,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from ..config import DATA, me_code
+from ..config import DATA, atomic_path, me_code, write_atomic
 
 EDGE = {2: 63.35, 3: 87.75, 8: 56.0, 28: 77.27, 31: 68.4, 32: 85.57}
 STAGE = {2: "FoD", 3: "PS", 8: "YS", 28: "DL", 31: "BF", 32: "FD"}
@@ -71,19 +71,14 @@ GROUND = {"AttackS3": "ftilt", "AttackS3Hi": "ftilt", "AttackS3Lw": "ftilt", "At
 
 @functools.lru_cache(maxsize=32)
 def _names(code):
-    """Motion state names: the common ones (ftCo_MS_*, without the Count alias) plus the character's own (as
-    ssbm.replay.habitevents.names)."""
+    """Motion state names: the common ones plus the character's own, through the one table that resolves clones
+    (ssbm.replay.corpus.state_names). The hand-kept clone list here lacked Young Link and Dr. Mario, whose special
+    states then had no names (and so no up-B phase) until 2026-12-18. code None: the common states alone."""
     from .. import decomp
-    from ..engine.gecko import CODE_TO_CKIND
-    out = {v: k.removeprefix("ftCo_MS_") for k, v in decomp.common_motion_states().items() if not k.endswith("_Count")}
-    clone = {"Fc": "ftFox", "Gn": "ftCaptain", "Pc": "ftPikachu", "Fe": "ftMars", "Pp": "ftPopo"}
-    ck = CODE_TO_CKIND.get(code) if code else None
-    d = clone.get(code) or ("ft" + ck.removeprefix("CKind_") if ck else None)
-    if d:
-        for k, v in decomp.fighter_motion_states(d).items():
-            if v >= 341 and not k.endswith("_Count"):
-                out[v] = k.split("_MS_", 1)[1]
-    return out
+    from ..replay.corpus import state_names
+    if code:
+        return state_names(code)
+    return {v: k.removeprefix("ftCo_MS_") for k, v in decomp.common_motion_states().items() if not k.endswith("_Count")}
 
 
 def opp_phase(n: str) -> str:
@@ -116,6 +111,9 @@ def my_option(n: str) -> str | None:
     return None
 
 
+SKIPPED = "pre-2.0"                  # _game's answer for a replay recorded before Slippi 2.0.0
+
+
 def _game(args):
     """All samples of one replay file for the edgeguarder character `att` (ext id); mode 'mine' = the user's port only."""
     path, att, mode = args
@@ -124,6 +122,8 @@ def _game(args):
         r = slp.parse(str(path))
     except Exception:
         return []
+    if tuple(r.version) < (2, 0, 0):      # no airborne / jumps fields before Slippi 2.0: counted by build(), not raised
+        return SKIPPED
     if r.stage not in EDGE:
         return []
     hum = [p for p in r.players if p["type"] == 0]
@@ -269,14 +269,19 @@ def build(sources, att_code, limit=None, workers=6):
             ps = [p for p in ps if key in p.parent.name]
         if limit: ps = ps[:limit]
         name = src.replace(":", "_").replace("/", "_").replace("\\", "_")[:40]
-        n = 0
-        with open(d / f"samples_{name}.jsonl", "w") as fh, ProcessPoolExecutor(workers) as ex:
+        n = skipped = 0
+        # whole or not at all: index() reads every line, and a stopped build used to leave half a source behind
+        with atomic_path(d / f"samples_{name}.jsonl") as tmp, open(tmp, "w") as fh, ProcessPoolExecutor(workers) as ex:
             for g, rows in enumerate(ex.map(_game, [(p, att, "mine" if src == "mine" else "ref") for p in ps], chunksize=4)):
+                if rows == SKIPPED:
+                    skipped += 1
+                    continue
                 for s in rows:
                     fh.write(json.dumps(s) + "\n"); n += 1
                 if g % 1000 == 0:
                     print(f"{src}: {g}/{len(ps)} games, {n} samples", flush=True)
-        print(f"{src}: {len(ps)} games, {n} samples -> {d / f'samples_{name}.jsonl'}", flush=True)
+        print(f"{src}: {len(ps)} games, {n} samples" + (f", {skipped} pre-2.0 games skipped" if skipped else "")
+              + f" -> {d / f'samples_{name}.jsonl'}", flush=True)
 
 
 # ---------------------------------------------------------------- index and matching
@@ -324,9 +329,10 @@ def index(att_code, sources=SOURCES):
             n += 1
             if n % 1000000 == 0: print(f"{n} samples indexed", flush=True)
     for oc in cols:
-        np.savez(idx / f"{oc}.npz", **{k: np.frombuffer(v, dtype=np.float32) for k, v in cols[oc].items()},
-                 **{k: np.frombuffer(v, dtype=np.int32) for k, v in icol[oc].items()})
-    (idx / "meta.json").write_text(json.dumps(dict(games=games, opts=opts, sources=list(sources))), encoding="utf-8")
+        with atomic_path(idx / f"{oc}.npz") as tmp, open(tmp, "wb") as fh:
+            np.savez(fh, **{k: np.frombuffer(v, dtype=np.float32) for k, v in cols[oc].items()},
+                     **{k: np.frombuffer(v, dtype=np.int32) for k, v in icol[oc].items()})
+    write_atomic((idx / "meta.json"), json.dumps(dict(games=games, opts=opts, sources=list(sources))))
     print(f"{n} samples, {len(cols)} opponents -> {idx}")
 
 
@@ -480,7 +486,7 @@ def report(att_code, vs=None, phase=None):
                          f"{z['back'][m].mean():.0%} | {int(np.median(dl)) if len(dl) else '-'} |")
         L.append("")
     out = OUT / att_code / "report.md"
-    out.write_text("\n".join(L), encoding="utf-8")
+    write_atomic(out, "\n".join(L))
     print("\n".join(L[:70]))
     print(f"-> {out}")
 
@@ -525,8 +531,8 @@ def mine(att_code, vs=None, k=60, every=30):
         top = lambda c: ", ".join(f"{o} {n / a[0]:.0%}" for o, n in c.most_common(3))
         L.append(f"| {NAME.get(oc, oc)}, {ph} | {a[0]} | {a[3] / a[0]:.0%} | {a[2] / a[0]:.0%} | {a[1] / a[0]:.0%} | {top(a[4])} | {top(a[5])} |")
     out = OUT / att_code / "mine.md"
-    out.write_text("\n".join(L), encoding="utf-8")
-    (OUT / att_code / "mine.json").write_text(json.dumps(detail), encoding="utf-8")
+    write_atomic(out, "\n".join(L))
+    write_atomic((OUT / att_code / "mine.json"), json.dumps(detail))
     print("\n".join(L)); print(f"-> {out}")
 
 

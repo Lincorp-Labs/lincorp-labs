@@ -31,7 +31,7 @@ import hashlib
 import json
 import time
 
-from ..config import DATA
+from ..config import DATA, write_atomic
 from ..engine import layout as L
 from . import recovery as RV
 from . import recovery_lib as RL
@@ -154,8 +154,8 @@ def envelope(attacker: str, victim: str, stage_file: str, start: dict | None, st
                     frames.append([row[0], hbs])
             out[t] = frames
     ENV.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"attacker": attacker, "stage": stage_file, "start": start, "steps": steps,
-                                "by_wait": out}), encoding="utf-8")
+    write_atomic(path, json.dumps({"attacker": attacker, "stage": stage_file, "start": start, "steps": steps,
+                                   "by_wait": out}))
     progress(f"envelope {attacker} {path.name}: {time.time() - t0:.0f}s")
     return out
 

@@ -43,7 +43,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..config import DATA
+from ..config import DATA, write_atomic
 
 STAGE_BY_ID = {2: "FOD", 3: "PS", 8: "YS", 28: "DL", 31: "BF", 32: "FD"}
 CATCH, WAIT, FALL, JUMPS, ESCAPE_AIR, LAND_FS = 252, 253, 29, (27, 28), 236, 43
@@ -211,7 +211,7 @@ def best_reference(char: str, stage: str, grab: str = "fall", side: str = "left"
         if own:
             sc.close()
     r["hang"].pop("states", None)
-    f.write_text(json.dumps(r, indent=1), encoding="utf-8")
+    write_atomic(f, json.dumps(r, indent=1))
     return r
 
 

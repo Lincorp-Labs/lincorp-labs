@@ -125,7 +125,8 @@ def gecko_codes(raw: bytes):
 def denylist(path: Path = INJECTION_LISTS) -> dict[int, bool]:
     if not path.is_dir():
         raise FileNotFoundError(f"Slippi injection lists not found at {path}; install Slippi Launcher's playback "
-                                "Dolphin or pass codes=False")
+                                "Dolphin, or re-simulate without the replay's codes (--no-codes on the command line, "
+                                "ReSim(..., codes=False) in Python)")
     deny = {a: True for a in HARD_DENY}
 
     def order(p: str) -> int:

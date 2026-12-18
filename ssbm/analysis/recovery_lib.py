@@ -51,7 +51,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 
-from ..config import DATA
+from ..config import DATA, write_atomic
 from ..engine import layout as L
 from ..engine.pad import stick
 from . import recovery as RV
@@ -199,7 +199,7 @@ def build(victim: str, stage_file: str = "GrNLa.dat", workers: int = 6, families
             lib["scenarios"] = sorted(keep + out, key=lambda r: r["id"])
             lib["families"] = {**old["families"], **lib["families"]}
     OUT.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(lib), encoding="utf-8")
+    write_atomic(path, json.dumps(lib))
     progress(f"{victim}: {len(out)} distinct scenarios kept of {n_jobs} candidates ({time.time() - t0:.0f}s) -> {path}")
     return lib
 

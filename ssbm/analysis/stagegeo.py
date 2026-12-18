@@ -22,7 +22,7 @@ import subprocess
 import sys
 from functools import lru_cache
 
-from ..config import DATA, DECOMP, REPO
+from ..config import DATA, DECOMP, REPO, write_atomic
 
 GEO_FILE = DATA / "gt" / "stage_geometry.json"
 FLOOR, CEILING, RIGHT_WALL, LEFT_WALL = 1, 2, 4, 8
@@ -110,7 +110,7 @@ def build() -> dict:
                                f"exit {r.returncode}, no output") + "); with the Windows build, set SSBM_SIM_NATIVE=1")
         data = json.loads(r.stdout.strip().splitlines()[-1])
     GEO_FILE.parent.mkdir(parents=True, exist_ok=True)
-    GEO_FILE.write_text(json.dumps(data), encoding="utf-8")
+    write_atomic(GEO_FILE, json.dumps(data))
     geometry.cache_clear()
     return data
 

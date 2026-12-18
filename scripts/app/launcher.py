@@ -72,8 +72,8 @@ def unpack(h: Path) -> None:
             if dst.exists() and p.name != ".claude":
                 shutil.rmtree(dst)
             shutil.copytree(p, dst, dirs_exist_ok=True)
-        elif p.name == "NOTES.md" and dst.exists():
-            continue
+        elif p.name == "NOTES.md" and dst.exists() or p.name == "CLAUDE.md":
+            continue                             # CLAUDE.md is claude_files' (it keeps a user's edits)
         elif p.name != "BUILD":
             shutil.copyfile(p, dst)
     mark.write_text(build + "\n", encoding="utf-8")
@@ -86,12 +86,41 @@ melee-question skill or a doc says `python ARGS`, run `"{exe}" ARGS` instead (fo
 The melee MCP tools (.mcp.json) are served by the same .exe. The user's settings are local.toml; never edit data/ or
 external/ by hand.
 """
+# every CLAUDE.md text a release has written (append the old one here when CLAUDE_MD changes): a file still equal to
+# one of them, for any .exe path, is ours to replace; anything else is the user's
+SHIPPED_CLAUDE_MD = [CLAUDE_MD]
+REPO_CLAUDE_MD = "# Lincorp Labs: Notes For Claude Code"     # the repo's own, which unpack copied out until 0.1.3
+
+
+def _shipped(text: str) -> bool:
+    import re
+    if text.startswith(REPO_CLAUDE_MD):
+        return True
+    return any(re.fullmatch(re.escape(t).replace(re.escape("{exe}"), r"[^\r\n\"]+"), text.replace("\r\n", "\n"))
+               for t in SHIPPED_CLAUDE_MD)
+
+
+def _claude_md(h: Path, exe: str) -> None:
+    """CLAUDE.md for this .exe: written when missing or still as shipped; a user-edited one is kept, and the new text
+    goes beside it as CLAUDE.new.md (said once, on stderr: stdout is the MCP server's channel in a child process)."""
+    md, text = h / "CLAUDE.md", CLAUDE_MD.replace("{exe}", exe)
+    cur = md.read_text(encoding="utf-8", errors="replace") if md.exists() else None
+    if cur == text:
+        return
+    if cur is None or _shipped(cur):
+        md.write_text(text, encoding="utf-8")
+        return
+    new = h / "CLAUDE.new.md"
+    if not new.exists() or new.read_text(encoding="utf-8", errors="replace") != text:
+        new.write_text(text, encoding="utf-8")
+        print(f"Your edited {md} was kept; this version's text is in {new.name} beside it (merge what you want).",
+              file=sys.stderr)
 
 
 def claude_files(h: Path) -> None:
     """Let Claude Code, started in this folder, use the tools without Python: .mcp.json runs the MCP server through this
     .exe (checked on every start and rewritten when it differs, since the .exe may have moved), and a CLAUDE.md says
-    so (written once, then the user's). The skill itself comes in the payload (.claude/skills)."""
+    so (_claude_md: rewritten while it is as shipped, kept once the user edits it). The skill itself comes in the payload (.claude/skills)."""
     import json
     exe = str(Path(sys.executable).resolve())
     if not getattr(sys, "frozen", False):
@@ -104,9 +133,7 @@ def claude_files(h: Path) -> None:
         # keeps them from emptying it under a Claude Code that is reading it
         if not mcp.exists() or mcp.read_text(encoding="utf-8") != text:
             mcp.write_text(text, encoding="utf-8")
-        md = h / "CLAUDE.md"
-        if not md.exists() or md.read_text(encoding="utf-8").startswith("# Lincorp Labs: Notes For Claude Code"):
-            md.write_text(CLAUDE_MD.replace("{exe}", exe), encoding="utf-8")
+        _claude_md(h, exe)
     except OSError:
         pass
 

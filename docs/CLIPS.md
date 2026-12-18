@@ -1,7 +1,8 @@
 # Engine Clips (Experimental)
 
 `ssbm.clips` renders an engine run as a GIF or MP4 on Dolphin. It needs `setup --dolphin`, Pillow
-(`pip install -e .[clips]`) and, for MP4, ffmpeg on the PATH (or `SSBM_FFMPEG` naming it).
+(`pip install -e .[clips]`) and, for MP4, ffmpeg on the PATH (or `ffmpeg_path` in local.toml, or `SSBM_FFMPEG`,
+naming it; without one an MP4 render stops with an error that says so).
 
 ```bash
 python -m ssbm.clips list                                   # the specs in clips/

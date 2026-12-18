@@ -9,9 +9,12 @@ Nothing here ever writes to the ISO or to Slippi's files.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
+import tempfile
+import time
 import tomllib
 from pathlib import Path
 
@@ -44,6 +47,48 @@ def set_local(key: str, value) -> None:
     pat = re.compile(r"(?m)^[ \t]*" + re.escape(key) + r"[ \t]*=.*$")
     text = pat.sub(lambda m: line, text) if pat.search(text) else text.rstrip("\n") + "\n" + line + "\n"
     p.write_text(text, encoding="utf-8")
+
+
+def _replace(src: str, dst: Path) -> None:
+    """os.replace, retried for a moment on Windows, where a reader holding `dst` open makes it fail."""
+    for i in range(20):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == 19:
+                raise
+            time.sleep(0.05 * (i + 1))
+
+
+@contextlib.contextmanager
+def atomic_path(path):
+    """A unique temporary path beside `path` that replaces `path` when the block ends without an error, and is removed
+    when it raises: a cache file is then whole or absent, never half written by a stopped run or two processes writing
+    at once. The name ends in .tmp (a reader globbing *.json never sees it), so numpy / PIL get an open file instead:
+
+        with atomic_path(p) as tmp, open(tmp, "wb") as f:
+            np.savez(f, **cols)"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    os.close(fd)
+    try:
+        yield Path(tmp)
+        _replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+
+
+def write_atomic(path, data: str | bytes, encoding: str = "utf-8") -> None:
+    """Path.write_text / write_bytes, whole or not at all (atomic_path)."""
+    with atomic_path(path) as tmp:
+        if isinstance(data, bytes):
+            tmp.write_bytes(data)
+        else:
+            tmp.write_text(data, encoding=encoding)
 
 
 # User-Agent of this repo's own downloads (setup's decomp / tools / Dolphin fetches, the ranked replay dataset):

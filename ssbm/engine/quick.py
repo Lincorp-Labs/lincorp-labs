@@ -184,13 +184,18 @@ class Scene:
         kw = {"codes": codes} if codes else {}
         self.eng = launch_engine(MatchSpec(self.stage, [Slot(p1), Slot(p2, color=1)]), backend, name=name,
                                  speed=0.0, video="Null", **kw)
-        self.eng.wait_for_match()
-        self.ps = None
-        if self.ps_form:
-            from . import stadium
-            self.ps = stadium.transform(self.eng, self.ps_form)
-        self.eng.save("match")
-        self.fps = self.eng.fighter_ptrs()[:2]
+        try:
+            self.eng.wait_for_match()
+            self.ps = None
+            if self.ps_form:
+                from . import stadium
+                self.ps = stadium.transform(self.eng, self.ps_form)
+            self.eng.save("match")
+            self.fps = self.eng.fighter_ptrs()[:2]
+        except BaseException:
+            # no Scene is returned, so nothing would close its engine: it used to run on until this process exited
+            self.eng.close()
+            raise
         self._n = 0
 
     def __enter__(self):

@@ -203,11 +203,27 @@ class App:
 
     def ensure_codes(self) -> None:
         """Dolphin runs use UCF, read from any Slippi online replay. With none configured: look for one of the user's
-        own Slippi games (only its code list is read), else run without UCF and say so."""
-        if os.environ.get("SSBM_CODES") or not (config.DECOMP / "src").exists():
+        own Slippi games (only its code list is read), else run without UCF and say so. Run on every refresh: once a
+        reference turns up after that (a ranked game fetched in Setup), UCF comes back without a restart."""
+        env = os.environ.get("SSBM_CODES")
+        fallback = env == "green,vsync"              # what this method sets while no replay is known
+        if env and not fallback or not (config.DECOMP / "src").exists():
             return
         from ..engine import codes
+        if not Path(codes.REFERENCE).is_file():
+            codes.refresh_reference()                # resolved at import: a game fetched since then is seen now
         if Path(codes.REFERENCE).is_file():
+            if fallback:
+                try:
+                    codes.patches("ucf")
+                except Exception:  # noqa: BLE001 - not a game with UCF: stays without, as said before
+                    return
+                del os.environ["SSBM_CODES"]
+                codes.DEFAULT = "ucf,green,vsync"
+                self.close()                         # engines kept from before were started without UCF
+                out(f"(UCF codes are now read from {Path(codes.REFERENCE).name}.)")
+            return
+        if fallback:                                 # already searched the user's games and said so
             return
         try:
             games = sorted(config._slippi_dir().rglob("*.slp"), key=lambda p: p.stat().st_mtime, reverse=True)[:6]

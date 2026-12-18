@@ -47,8 +47,15 @@ from . import slp
 
 CACHE = DATA / "cache" / "frames"
 ME = me_code()                     # the user's connect code (local.toml me_code / SSBM_ME), or None
-DEFAULT_SETS = ("mine", "public", "public_fox", "public_peach", "dumps")
+_USUAL_SETS = ("mine", "public", "public_fox", "public_peach", "dumps")   # where they exist: see default_sets()
 VERSION = 1
+# Slippi 2.0.0 (2019) added the post-frame fields the miners lean on (airborne, ground id, jumps left, ...): games
+# recorded before it have those columns all NaN, and a miner converting them to int failed on every such game
+MIN_VERSION = (2, 0, 0)
+
+
+class Skip(Exception):
+    """Raised by a per-game function for a game it cannot read (Game.require): scan() counts it as skipped."""
 
 # struct code -> numpy dtype stored (big-endian read, native stored)
 _NP = {">i": ">i4", ">B": "u1", ">?": "u1", ">I": ">u4", ">H": ">u2", ">f": ">f4", ">b": "i1", ">h": ">i2"}
@@ -163,6 +170,34 @@ def _set_dir(name: str) -> Path:
     return CACHE / name.replace("/", "__")
 
 
+def has_set(name: str) -> bool:
+    return (DATA / "replays" / name).is_dir() or (_set_dir(name) / "index.json").exists()
+
+
+def cached_sets() -> list[str]:
+    """Every replay set with a frame cache here, "mine" left out."""
+    if not CACHE.is_dir():
+        return []
+    return [d.name.replace("__", "/") for d in sorted(CACHE.iterdir()) if d.name != "mine" and (d / "index.json").exists()]
+
+
+def default_sets() -> tuple[str, ...]:
+    """What `build` builds with no --sets: "mine" and the usual reference sets that are on this PC; where none of those
+    is (a fresh setup: its sets are fetched ranked games), "mine" and every cached reference set. Until 2026-12-18 the
+    usual names were the default everywhere, and a setup without them failed on the first missing folder."""
+    usual = tuple(s for s in _USUAL_SETS if s != "mine" and has_set(s))
+    return ("mine",) + (usual or tuple(cached_sets()))
+
+
+def default_set() -> str:
+    """The reference set a query uses when none is named: the first of default_sets() other than "mine"."""
+    ref = [s for s in default_sets() if s != "mine"]
+    if not ref:
+        raise SystemExit("no replay set on this PC: fetch ranked games with python -m ssbm.replay.ranked, or put .slp "
+                         "files in a folder under data/replays")
+    return ref[0]
+
+
 def _key(path: Path) -> str:
     import hashlib
     return path.stem[:60] + "-" + hashlib.sha1(str(path).encode()).hexdigest()[:10]
@@ -272,6 +307,18 @@ class Game:
             return None
 
     @property
+    def old(self) -> bool:
+        """Recorded before Slippi 2.0.0 (MIN_VERSION): no airborne, ground, jumps or hitlag fields (all NaN here)."""
+        return tuple(self.meta.get("version") or (0, 0, 0)) < MIN_VERSION
+
+    def require(self, version: tuple = None) -> None:
+        """Raise Skip when this game predates `version` (default MIN_VERSION): a miner that needs the 2.0 fields
+        calls it first, and scan() then counts the game as skipped instead of failing on its NaN columns."""
+        v = tuple(self.meta.get("version") or (0, 0, 0))
+        if v < (version or MIN_VERSION):
+            raise Skip(f"pre-{'.'.join(map(str, version or MIN_VERSION))} replay (Slippi {'.'.join(map(str, v))})")
+
+    @property
     def humans(self) -> list[int]:
         return [p["port"] for p in self.players if p["type"] == 0]
 
@@ -343,11 +390,13 @@ def _as_set(x):
     return None if x is None else {x} if isinstance(x, str) else set(x)
 
 
-def games(set_name: str = "public", char=None, vs=None, me: str | None = None, stage=None, since=None, until=None,
+def games(set_name: str | None = None, char=None, vs=None, me: str | None = None, stage=None, since=None, until=None,
           singles: bool = True, update: bool = True):
     """Games of a set. char / vs: fighter codes (str or several) of the focus player and the opponent; me: a connect
     code that must be the focus player (their own games: ME). Sets g.me / g.opp to the focus and opponent ports; a game
-    where both players match (a ditto) is yielded once per player. since / until: 'YYYY-MM-DD' on the game's start time. update=True decodes new files first."""
+    where both players match (a ditto) is yielded once per player. since / until: 'YYYY-MM-DD' on the game's start time. update=True decodes new files first.
+    set_name None: default_set()."""
+    set_name = set_name or default_set()
     idx = ensure(set_name) if update else load_index(set_name)
     char, vs, stage = _as_set(char), _as_set(vs), _as_set(stage)
     for path, m in idx.items():
@@ -383,6 +432,8 @@ def _scan_one(args):
     g.me, g.opp = me, opp
     try:
         return fn(g)
+    except Skip as e:       # an "error" too, so callers that only drop errors keep working; "skipped" to count apart
+        return [{"error": f"{Path(path).name}: skipped, {e}", "skipped": str(e)}]
     except Exception as e:
         return [{"error": f"{Path(path).name}: {type(e).__name__}: {e}"}]
     finally:
@@ -392,7 +443,8 @@ def _scan_one(args):
 def scan(set_name: str, fn, workers: int = 12, **filters) -> list:
     """fn(g) -> list of records for every matching game, in a process pool (fn must be a module-level function, and a
     script calling scan needs an `if __name__ == "__main__":` guard: the pool re-imports it).
-    Returns the concatenated records; a game whose fn raised contributes one {"error": ...} record."""
+    Returns the concatenated records; a game whose fn raised contributes one {"error": ...} record, one that fn
+    declined (raised Skip, e.g. through g.require()) one {"error": ..., "skipped": reason} record."""
     gs = list(games(set_name, **filters))
     out = []
     with ProcessPoolExecutor(workers) as ex:
@@ -518,14 +570,14 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
-    b.add_argument("--sets", default=",".join(DEFAULT_SETS))
+    b.add_argument("--sets", default=None, help="comma list (default: default_sets(), the sets on this PC)")
     b.add_argument("--workers", type=int, default=max(2, (os.cpu_count() or 4) - 4))
     sub.add_parser("stats")
     be = sub.add_parser("bench")
     be.add_argument("file")
     a = ap.parse_args(argv)
     if a.cmd == "build":
-        for s in a.sets.split(","):
+        for s in (a.sets.split(",") if a.sets else default_sets()):
             build(s.strip(), a.workers)
         return 0
     if a.cmd == "stats":

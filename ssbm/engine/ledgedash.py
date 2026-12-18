@@ -107,7 +107,8 @@ def search(scene: Scene, side: str = "left", grab: str = "fall", bottom: float |
     top = max((g for g, _ in res.values() if g is not None), default=None)
     if top is not None:
         for c in cells:
-            near = [a for a in COARSE if (res[(*c, a)][0] or -1) >= top - 1]
+            # a GALINT of 0 is a value, not a miss: `or -1` dropped those cells when the best was 1 (until 2026-12-18)
+            near = [a for a in COARSE if res[(*c, a)][0] is not None and res[(*c, a)][0] >= top - 1]
             for a in near:
                 for f in (a - 5, a + 5):
                     if -30 <= f <= 80:

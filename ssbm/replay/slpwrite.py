@@ -135,9 +135,27 @@ def frames_of(rep) -> list:
 
 
 def roundtrip(src: str, out: str | None = None) -> dict:
-    """Parse a replay, write it, parse the result and compare: every field this layout carries, every frame."""
+    """Parse a replay, write it, parse the result and compare: every field this layout carries, every frame. out: where
+    the written copy is kept; without one it goes to a temporary folder and is removed after the compare (it used to
+    land beside the source, inside a replay set, where the frame cache then took it for another game)."""
+    import shutil
+    import tempfile
     a = slp.parse(src)
-    out = out or str(Path(src).with_suffix(".roundtrip.slp"))
+    tmpdir = None
+    if not out:
+        tmpdir = tempfile.mkdtemp(prefix="slpwrite-")
+        out = str(Path(tmpdir) / (Path(src).stem + ".roundtrip.slp"))
+    try:
+        res = _roundtrip(src, out, a)
+        if tmpdir:
+            res["out"] = None                    # compared and removed
+        return res
+    finally:
+        if tmpdir:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def _roundtrip(src: str, out: str, a) -> dict:
     gs = game_start_from(src)
     end = a.game_end or {}
     lras = end.get("lras")

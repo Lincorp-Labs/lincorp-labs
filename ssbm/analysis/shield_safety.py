@@ -42,7 +42,7 @@ import sys
 import time
 
 from .. import scenario as scn
-from ..config import DATA
+from ..config import DATA, write_atomic
 from ..engine.pad import stick
 from ..engine.pool import GROUND_ACTIONABLE, GUARD, MS, SHIELD, SHIELD_STUN, EnginePool, Program, cond, split, trace_ops
 
@@ -257,7 +257,7 @@ def advantage(attacker: str, defender: str = "Fx", workers: int = 6, progress=pr
            "measure": "advantage = defender's first jump-out-of-shield frame - the attacker's first shield or jump "
                       "frame (full shield; aerials short-hopped, fast-fallen, L-cancelled)"}
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"advantage-{attacker}.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    write_atomic((OUT / f"advantage-{attacker}.json"), json.dumps(out, indent=1))
     return out
 
 
@@ -318,7 +318,7 @@ def resummarise(attacker: str) -> dict:
             r["landed_before_input"] = True
             flagged += 1
     adv["moves"] = summarise(adv["variants"], attacker)
-    f.write_text(json.dumps(adv, indent=1), encoding="utf-8")
+    write_atomic(f, json.dumps(adv, indent=1))
     dropped = 0
     for pf in OUT.glob(f"punish-{attacker}-on-*.json"):
         pdata = json.loads(pf.read_text(encoding="utf-8"))
@@ -326,7 +326,7 @@ def resummarise(attacker: str) -> dict:
         dropped += len(pdata["moves"]) - len(keep)
         if len(keep) != len(pdata["moves"]):
             pdata["moves"] = keep
-            pf.write_text(json.dumps(pdata, indent=1), encoding="utf-8")
+            write_atomic(pf, json.dumps(pdata, indent=1))
     return {"attacker": attacker, "short_hop_airtime": airtime, "variants_flagged": flagged, "punish_rows_dropped": dropped}
 
 
@@ -500,7 +500,7 @@ def punish(attacker: str, defender: str, workers: int = 6, progress=print, retri
            "misses_shield": sorted(missed), "never_reached": sorted({m["move"] for m in missed.values()} - {e["move"] for e in out.values()}),
            "measure": "punished by: the out-of-shield options that hit or grab the attacker whether it shields or jumps "
                       "the first frame it can (variants that put no shield stun on this defender: misses_shield)"}
-    (OUT / f"punish-{attacker}-on-{defender}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    write_atomic((OUT / f"punish-{attacker}-on-{defender}.json"), json.dumps(res, indent=1))
     progress(f"  {attacker} on {defender}: {len(out)} variants, {len(missed)} missing the shield, {res['seconds']}s")
     return res
 
@@ -535,15 +535,22 @@ def _stale_root(pool, base: str, name: str, slot: int, move_id: int, n: int) -> 
     for i in range(10):
         writes += [("u16", table + 4 + 4 * i, move_id if i < n else 0), ("u16", table + 6 + 4 * i, 60000 + i if i < n else 0)]
 
+    errs: list = []
+
     def one(eng):
-        eng.load(base)
-        eng.mem(writes=writes)
-        eng.save(name)
+        try:
+            eng.load(base)
+            eng.mem(writes=writes)
+            eng.save(name)
+        except BaseException as e:  # noqa: BLE001 - raised below: else an older root of this name ran on, unstaled
+            errs.append(e)
     ths = [threading.Thread(target=one, args=(e,)) for e in pool.engines]
     for t in ths:
         t.start()
     for t in ths:
         t.join()
+    if errs:
+        raise errs[0]
 
 
 def _hitlag_and_stun(rr: dict) -> tuple[int | None, int | None]:
@@ -616,7 +623,7 @@ def stale(attacker: str, defender: str = "Fx", workers: int = 6, levels=(0, 1, 2
            "moves": out,
            "measure": "the move in the attacker's stale queue n times (its n newest entries); hitlag and shield_stun: the "
                       "defender's frames frozen and then stunned after the last hit; advantage as in advantage-<code>.json"}
-    (OUT / f"stale-{attacker}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    write_atomic((OUT / f"stale-{attacker}.json"), json.dumps(res, indent=1))
     return res
 
 
@@ -748,7 +755,7 @@ def shield_modes(attacker: str, defender: str = "Fx", workers: int = 6, progress
                       "frames before the expected hit to 6 after it, the first press whose hit took no shield damage "
                       "kept (press_before_hit; hit false: none did). distance_when_free: between the fighters on the defender's first frame "
                       "out of shield stun. advantage_after_last_hit: the attacker's, negative = minus"}
-    (OUT / f"modes-{attacker}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    write_atomic((OUT / f"modes-{attacker}.json"), json.dumps(res, indent=1))
     return res
 
 

@@ -81,8 +81,10 @@ def backend_default() -> str:
 def backend_label(backend: str | None = None) -> str:
     """What a measurement ran on, for the "engine" field of a stored result (backend: as launch_engine takes it)."""
     b = backend or backend_default()
-    name = "melee-sim-light" if b == "sim" else "Felk scripting Dolphin"
-    return f"{name} ({b}), NTSC 1.02, codes {os.environ.get('SSBM_CODES') or 'default'}"
+    if b == "sim":      # the sim has one code set, whatever SSBM_CODES says (SimEngine.launch refuses what it cannot run)
+        return "melee-sim-light (sim), NTSC 1.02, codes ucf (built into the sim)"
+    from . import codes
+    return f"Felk scripting Dolphin ({b}), NTSC 1.02, codes {codes.DEFAULT}"
 
 
 def launch_engine(spec: MatchSpec, backend: str | None = None, **kw) -> Engine:
@@ -116,6 +118,12 @@ class SimEngine(Engine):
             raise EngineError("the sim engine draws nothing: capture clips on a Dolphin engine")
         if codes is not None and set(codes.split(",")) - {"ucf", "green", "vsync"} or codes is not None and "ucf" not in codes:
             raise EngineError(f"codes={codes!r}: the sim runs Slippi's UCF behaviour only (see ssbm.engine.sim)")
+        env_codes = os.environ.get("SSBM_CODES")
+        if codes is None and env_codes is not None and {k.strip() for k in env_codes.split(",")} - {"ucf", "green", "vsync"}:
+            # SSBM_CODES=none (vanilla) or slippi used to be ignored here, and the result labelled "codes none". A set
+            # of ucf / green / vsync runs: without "ucf" it only means no replay to read Dolphin's UCF codes from
+            raise EngineError(f"SSBM_CODES={env_codes}: the sim always runs Slippi's UCF behaviour; for vanilla 1.02 "
+                              "or the whole Slippi code list use SSBM_ENGINE=dolphin")
         if spec.raw is not None:
             raise EngineError("the sim engine starts matches from a MatchSpec's slots, not a raw StartMelee block")
         players = [(i, s) for i, s in enumerate(spec.slots) if s is not None]
@@ -161,23 +169,31 @@ class SimEngine(Engine):
         bind_to_this_process(proc.pid)
         deadline = time.time() + timeout
         conn = None
-        while time.time() < deadline:
-            if proc.poll() is not None:
-                log.close()
-                raise EngineError(f"sim worker exited ({proc.returncode}): see {LOGS / logname}")
-            try:
-                # short tries: on Windows a connect to a port nobody listens on yet blocks for its whole timeout,
-                # and 2 s of that (plus the sleep) added about 0.4 s to every sim launch
-                conn = socket.create_connection(("127.0.0.1", port), timeout=0.25)
-                break
-            except OSError:
-                time.sleep(0.05)
-        if conn is None:
-            proc.kill()
-            raise EngineError(f"sim worker did not listen within {timeout}s (see {LOGS / logname})")
+        try:
+            while time.time() < deadline:
+                if proc.poll() is not None:
+                    raise EngineError(f"sim worker exited ({proc.returncode}): see {LOGS / logname}")
+                try:
+                    # short tries: on Windows a connect to a port nobody listens on yet blocks for its whole timeout,
+                    # and 2 s of that (plus the sleep) added about 0.4 s to every sim launch
+                    conn = socket.create_connection(("127.0.0.1", port), timeout=0.25)
+                    break
+                except OSError:
+                    time.sleep(0.05)
+            if conn is None:
+                raise EngineError(f"sim worker did not listen within {timeout}s (see {LOGS / logname})")
+        except BaseException:                    # timed out, exited or interrupted while waiting: not left running
+            if proc.poll() is None:
+                proc.kill()
+            log.close()
+            raise
         conn.settimeout(None)
         conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        eng = cls(proc, conn, LOGS)
+        try:
+            eng = cls(proc, conn, LOGS)          # ends the worker itself when its hello fails
+        except BaseException:
+            log.close()
+            raise
         eng._log = log
         eng._log_path = LOGS / logname
         return eng

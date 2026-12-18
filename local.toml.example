@@ -27,3 +27,5 @@
 # experimental clips (ssbm.clips): a texture pack under data/ for renders, and m-overlay's exe for the controller overlay
 # clip_texture_pack = "my_pack"
 # moverlay_path = "C:/Tools/m-overlay/m-overlay-x64.exe"
+# ffmpeg for MP4 clips, when it is not on the PATH (SSBM_FFMPEG overrides it; GIFs need no ffmpeg)
+# ffmpeg_path = "C:/Tools/ffmpeg/bin/ffmpeg.exe"

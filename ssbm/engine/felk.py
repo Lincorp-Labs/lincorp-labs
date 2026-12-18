@@ -388,7 +388,18 @@ class Engine:
         self.last_torn: list[int] = []   # run rows read while that frame's game logic was still running
         self.torn_rows = 0
         self.last_fork: dict | None = None   # the last run's fork probes (run(fork=...))
-        self.hello = self._recv()
+        try:
+            self.hello = self._recv()
+        except BaseException:
+            # no engine is returned, so no caller can close it: the process is ended here (it used to run on, at full
+            # speed, until this process exited)
+            self.abort()
+            try:
+                conn.close()
+            except OSError:
+                pass
+            LIVE.discard(self)
+            raise
 
     # ---- lifecycle ------------------------------------------------------------
     @classmethod
@@ -486,8 +497,11 @@ class Engine:
                         raise EngineError(f"Dolphin exited (code {proc.returncode}) before its worker connected "
                                           f"(see {user / 'dolphin.log'})") from None
                     if time.time() > deadline:
-                        proc.kill()
                         raise EngineError(f"worker did not connect within {timeout}s (see {user / 'dolphin.log'})") from None
+        except BaseException:                    # timed out, or interrupted while waiting: not left running
+            if proc.poll() is None:
+                proc.kill()
+            raise
         finally:
             srv.close()
         conn.settimeout(None)

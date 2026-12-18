@@ -28,7 +28,8 @@ def real_delays(action_name: str, real: dict, char: str, vs: str | None) -> dict
     ex = {k.lower(): v for k, v in EXIT.items()}.get(str(action_name).strip().lower())
     if not ex:
         return {"error": f"no replay exit matches {action_name!r} (have: {', '.join(EXIT)})"}
-    st = real.get("set") or DEFAULT_SET.get(char, "public")
+    c0 = code(real.get("char") or char)
+    st = real.get("set") or (DEFAULT_SET[c0] if c0 in DEFAULT_SET and C.has_set(DEFAULT_SET[c0]) else C.default_set())
     c = code(real.get("char") or char)
     v = real.get("vs", vs)
     v = [code(x) for x in ([v] if isinstance(v, str) else v)] if v else None

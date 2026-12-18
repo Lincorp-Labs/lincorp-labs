@@ -41,6 +41,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
+from ..config import write_atomic
 from ..engine import layout as L
 from . import recovery as RV
 from . import recovery_lib as RL
@@ -70,6 +71,7 @@ def _pad(jx, jy, cx, cy, trig, buttons, s) -> dict:
 def _game(g):
     """The episodes of the focus player (g.me) in one game."""
     from ..replay.corpus import state_names
+    g.require()          # pre-2.0 games have no jumps-left field: counted as skipped by mine()
     code = g.char(g.me)
     file = STAGE_ID_FILE.get(g.stage)
     if file is None:
@@ -162,16 +164,18 @@ def mine(victim: str, sets=None, workers: int = 4) -> dict:
             return d
     eps, per_set = [], {}
     for s in sets:
-        got = [e for e in C.scan(s, _game, workers=workers, char=victim) if "error" not in e]
+        recs = C.scan(s, _game, workers=workers, char=victim)
+        got = [e for e in recs if "error" not in e]
         games = len({e["game"] for e in got})
         per_set[s] = {"games_with_char": sum(1 for _ in C.games(s, char=victim, update=False)),
-                      "games_with_episodes": games, "episodes": len(got)}
+                      "games_with_episodes": games, "episodes": len(got),
+                      "games_skipped_pre_2_0": sum(1 for e in recs if "skipped" in e)}
         eps += got
     d = {"victim": victim, "sets": sets, "per_set": per_set, "families": dict(Counter(e["family"] for e in eps)),
          "episodes": eps}
     if sets:                 # no set read is no result: kept, it said "too few knock-offs" of this character for good
         RL.OUT.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(d), encoding="utf-8")
+        write_atomic(path, json.dumps(d))
     return d
 
 
@@ -258,7 +262,7 @@ def build(victim: str, stage_file: str = "GrNLa.dat", per_family: int = 30, work
            "families": {f: {"note": NOTES.get(f, ""), "episodes": n} for f, n in ep["families"].items()},
            "scenarios": out}
     path = RL.lib_path(victim, stage_file)
-    path.write_text(json.dumps(lib), encoding="utf-8")
+    write_atomic(path, json.dumps(lib))
     progress(f"{victim} on {stage_file}: {len(out)} recoveries ({agree} end as in the replay) from "
              f"{len(ep['episodes'])} episodes in {time.time() - t0:.0f}s -> {path}")
     return lib
