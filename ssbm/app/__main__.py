@@ -2,7 +2,7 @@
 
     python -m ssbm.app                       # the clickable app in your browser (ssbm.app.gui); also: gui [--no-browser]
     python -m ssbm.app --terminal            # numbered menus and the Ask prompt in this window (or SSBM_APP_UI=terminal)
-    python -m ssbm.app ask "how fast is marth's fair"
+    python -m ssbm.app ask "how fast is marth's fair" [--yes]   # --yes: say yes to its offers (measure a character, ...)
     python -m ssbm.app route "..."           # the prepared call a question maps to, without running it
     python -m ssbm.app mygames [PATH] [--yes]  # your own replays as the set 'mine' (folder or .zip; finds your code)
     python -m ssbm.app packs [build NAME]    # analysis data for your character: shield tables, edgeguard libraries
@@ -31,6 +31,9 @@ def main(argv: list[str] | None = None) -> int:
     if cmd in ("-h", "--help", "help"):
         print(__doc__)
         return 0
+    if cmd == "ask" and "--yes" in rest:
+        rest = [a for a in rest if a != "--yes"]
+        os.environ["SSBM_APP_YES"] = "1"
     if cmd == "ask" and rest:
         from . import ui
         return ui.one_shot(" ".join(rest))

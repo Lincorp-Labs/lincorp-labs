@@ -44,6 +44,9 @@ class TerminalConsole:
         return s or (default or "")
 
     def yes(self, prompt: str, default: bool = False) -> bool:
+        if os.environ.get("SSBM_APP_YES") == "1":      # `ask --yes`: scripts and agents, nobody at the keyboard
+            self.out(f"{prompt} yes (--yes)")
+            return True
         s = self.ask(prompt + (" (Y/n)" if default else " (y/N)")).lower()
         return default if not s else s.startswith("y")
 
