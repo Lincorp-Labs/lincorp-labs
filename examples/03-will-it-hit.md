@@ -1,17 +1,13 @@
 # Will It Hit?
 
-Two characters placed in the real game's engine and the moves pressed, frame by frame. The answer is what the engine did, not a formula.
+The real game engine places two characters and presses the buttons. You see what happened.
 
-Ask any of these in the app's Ask box (`python -m ssbm.app`), from a shell with `python -m ssbm.app ask "..."`
-(`melee.exe ask "..."` without Python), or in Claude Code opened in this folder. Your own words work too: the first
-line of every answer says how the question was read. The answers below are real output, captured with
-`python examples/capture.py` (Lincorp Labs 0.2.1, on the sim); your PC gives the same numbers from the same setup.
+Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
 
 ## "can marth crouch under falcon's grab"
 
-Tries the move at every distance against a standing and a crouching defender.
-
-Needs: an engine (the sim or Dolphin). Took 5 s here.
+Tries every distance, standing and crouching. Needs: an engine (the sim or Dolphin). Took 3 s.
 
 ```
 Reading this as: engine: can Marth crouch under Captain Falcon's grab.
@@ -21,16 +17,13 @@ Captain Falcon's grab against Marth, tried from 4 to 60 units apart in the sim (
 No: it grabs a crouching Marth wherever it grabs a standing one.
   Standing: it grabs from 4 to 14 units.
   Crouching: it grabs from 4 to 16 units.
-(4 s)
 ```
 
 Try next: can fox crouch under marth's grab
 
 ## "does marth's dtilt shield poke fox"
 
-A held, full shield: does the hitbox reach past it, and from how far.
-
-Needs: an engine. Took 4 s here.
+Checks if the move gets past a full shield. Needs: an engine. Took 3 s.
 
 ```
 Reading this as: engine: does Marth's down tilt poke Fox's shield.
@@ -47,9 +40,7 @@ Try next: does falco's dair shield poke sheik
 
 ## "how far does fox's bair reach on marth"
 
-The distances a move connects from, against a real hurtbox.
-
-Needs: an engine. Took 5 s here.
+The distances where the move hits. Needs: an engine. Took 3 s.
 
 ```
 Reading this as: engine: how far Fox's back air reaches on Marth.
@@ -57,16 +48,13 @@ Reading this as: engine: how far Fox's back air reaches on Marth.
 
 Fox's back air against a standing Marth at 0%, tried every 2 units from 4 to 80 apart, in the sim (melee-sim-light).
 It connects from 4 to 14 units (so its reach on Marth is about 14 units, measured between the two fighters' positions). It lands on frame 8.
-(4 s)
 ```
 
 Try next: how far does sheik's ftilt reach on fox
 
 ## "does falco's nair beat marth's fair"
 
-Both press on the same frame at several distances: who gets hit, who trades.
-
-Needs: an engine. Took 3 s here.
+Both press on the same frame. Who wins? Needs: an engine. Took 3 s.
 
 ```
 Reading this as: engine: Falco's neutral air against Marth's forward air on the same frame.
@@ -82,9 +70,7 @@ Try next: does fox's uair beat sheik's nair
 
 ## "does sheik's ftilt hit fox from 15 units away"
 
-One exact spacing: when it hits and for how much.
-
-Needs: an engine. Took 4 s here.
+One exact spacing. Needs: an engine. Took 3 s.
 
 ```
 Reading this as: engine: does Sheik's forward tilt hit Fox (standing, 15 units, 0%).
@@ -94,7 +80,6 @@ Sheik's forward tilt against Fox standing 15 units away at 0%, run in the sim (m
 Yes: it hits on frame 5. Fox takes 7% in all and ends 21.6 units from Sheik's starting spot.
   Sheik: standing, forward tilt from frame 1, standing from frame 34
   Fox: standing, hit, flinching from frame 5, landing from frame 24, standing from frame 54
-(3 s)
 ```
 
 Try next: Try 20 units, or the same move against another character.

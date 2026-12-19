@@ -1,17 +1,13 @@
 # Look It Up
 
-Instant answers from data measured on your own disc image: frame data, attributes, action states and the notes. Nothing runs in the engine.
+Instant answers from your own game files. No engine needed.
 
-Ask any of these in the app's Ask box (`python -m ssbm.app`), from a shell with `python -m ssbm.app ask "..."`
-(`melee.exe ask "..."` without Python), or in Claude Code opened in this folder. Your own words work too: the first
-line of every answer says how the question was read. The answers below are real output, captured with
-`python examples/capture.py` (Lincorp Labs 0.2.1, on the sim); your PC gives the same numbers from the same setup.
+Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
 
 ## "how many frames is marth's fair"
 
-Startup, active frames, damage, angles, landing lag with and without an L-cancel, and the auto-cancel window.
-
-Needs: frame data for Marth (measured once, about a minute on the sim). Took 1 s here.
+Startup, active frames, damage, and landing lag. Needs: frame data for Marth. Took 1 s.
 
 ```
 Reading this as: frame data for Marth's forward air.
@@ -31,9 +27,7 @@ Try next: Is it safe on shield? See Punish It. Does it beat another move? See Wi
 
 ## "how fast is fox's shine"
 
-Specials work too: "shine" is read as Fox's down special.
-
-Needs: frame data for Fox. Took 1 s here.
+Specials work too. Needs: frame data for Fox. Took 1 s.
 
 ```
 Reading this as: frame data for Fox's down special.
@@ -51,9 +45,7 @@ Try next: how fast is falco's shine, how many frames is sheik's needle
 
 ## "what are the frames on falcon's ledge roll"
 
-Ledge options, throws and landing lag are measured as well as attacks.
-
-Needs: frame data for Captain Falcon. Took 1 s here.
+Ledge options and throws are measured too. Needs: frame data for Captain Falcon. Took 1 s.
 
 ```
 Reading this as: frame data for Captain Falcon's ledge roll.
@@ -69,9 +61,7 @@ Try next: what are the frames on marth's ledge attack
 
 ## "how heavy is jigglypuff"
 
-A character's attributes (weight, jumpsquat, fall speeds, jumps) and move list.
-
-Needs: frame data for Jigglypuff. Took 1 s here.
+Weight, jumpsquat, fall speed, jumps, and the move list. Needs: frame data for Jigglypuff. Took 1 s.
 
 ```
 Reading this as: Jigglypuff's moves and attributes.
@@ -97,9 +87,7 @@ Try next: how heavy is falcon, how fast does fox fall
 
 ## "what is the state id for shield stun"
 
-Action state ids and names, for reading replays or writing your own scripts. With no character named it uses yours (Marth here).
-
-Needs: the disc's ground truth. Took 1 s here.
+Action state names and numbers. Uses your character if you name none (Marth here). Needs: the disc's ground truth. Took 1 s.
 
 ```
 Reading this as: Marth's action states about 'GuardSetOff'.
@@ -114,9 +102,7 @@ Try next: what are fox's firefox states
 
 ## "what do the notes say about crouch cancel"
 
-Searches NOTES.md, the project's record of engine findings, each with how it was measured.
-
-Needs: nothing. Took 1 s here.
+Searches the project's notes. Needs: nothing. Took 1 s.
 
 ```
 Reading this as: what the notes say about: crouch cancel.

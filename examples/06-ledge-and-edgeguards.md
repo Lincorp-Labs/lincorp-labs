@@ -1,17 +1,13 @@
 # Ledge And Edgeguards
 
-The ledge game from the engine: the best ledgedash on each stage, and which recoveries an edgeguard reaches.
+The best ledgedash on each stage, and which recoveries an edgeguard catches.
 
-Ask any of these in the app's Ask box (`python -m ssbm.app`), from a shell with `python -m ssbm.app ask "..."`
-(`melee.exe ask "..."` without Python), or in Claude Code opened in this folder. Your own words work too: the first
-line of every answer says how the question was read. The answers below are real output, captured with
-`python examples/capture.py` (Lincorp Labs 0.2.1, on the sim); your PC gives the same numbers from the same setup.
+Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
 
 ## "how much galint does sheik's ledgedash get"
 
-Galint is the intangibility left after a ledgedash: the engine's best on each legal stage.
-
-Needs: an engine. Took 52 s here.
+Galint is the invincibility left after a ledgedash. Needs: an engine. Took 54 s.
 
 ```
 Reading this as: Sheik's best ledgedash on each stage.
@@ -25,16 +21,14 @@ Sheik's best plain ledgedash (drop from the ledge, double jump, air dodge onto t
   Dream Land          11      jump 1 frame after the drop, air dodge 7 frames after the jump, 60 degrees below level
   Fountain of Dreams  11      jump 1 frame after the drop, air dodge 7 frames after the jump, 60 degrees below level
   Pokemon Stadium     11      jump 1 frame after the drop, air dodge 7 frames after the jump, 60 degrees below level
-(52 s)
+(53 s)
 ```
 
 Try next: how much galint does marth's ledgedash get
 
 ## "can marth ledgehop fair fox's firefox on battlefield"
 
-Every Firefox angle in the library against the edgeguard: which ones it reaches, when to press, the KO percents.
-
-Needs: the edgeguard library (Setup, Analysis packs). Took 3 s here.
+Which Firefox angles it catches, and when to press. Needs: the edgeguard library (Setup, Analysis packs). Took 3 s.
 
 ```
 Reading this as: engine: Marth's forward air from the ledge against Fox's recoveries on Battlefield.

@@ -2,32 +2,24 @@
 
 [![CI](https://github.com/Lincorp-Labs/lincorp-labs/actions/workflows/ci.yml/badge.svg)](https://github.com/Lincorp-Labs/lincorp-labs/actions/workflows/ci.yml)
 
-Ask Super Smash Bros. Melee questions in plain English and get answers from the real game engine, running on your own
-PC. "What percent does Puff's Rest kill Fox", "can I crouch under Falcon's grab", "is my back air safe on Marth's shield":
-each one is set up in the game, run frame by frame, and read back as a short answer.
-
-Under the app is a toolkit you can build on: a scripted engine harness (Dolphin and a fast emulator-free build of the
-game's own logic), frame data measured from your own disc, a Slippi replay parser and frame cache, and an MCP server
-that hands all of it to Claude Code as one-line tool calls. New to the terms? See the [Glossary](docs/FAQ.md#glossary).
+Ask Melee questions in plain English. The real game engine runs on your PC and answers. New to the terms? See the
+[Glossary](docs/FAQ.md#glossary).
 
 ![The app answering a question in the browser](docs/media/app.png)
 
 ## Download And Run
 
-The repository holds source only. If a release offers `melee.exe`, put it in a folder of its own and open it: it needs
-no Python and no Git, keeps everything in a `melee-files` folder next to itself, and installs nothing anywhere else.
-The file is not code-signed, so Windows may say it protected your PC: choose More info, then Run anyway. The one thing
-setup may add to Windows is Microsoft's Visual C++ runtime, which Dolphin needs; most PCs already have it, and if yours
-does not, Windows asks your permission before Microsoft's installer runs.
-Without a release, build the same file yourself with `python scripts/app/build.py` (about a minute, result in
-`dist/app/melee.exe`), or run from source as below. To change the code without installing Python, put melee.exe in a
-copy of this repository and use it in place of `python` ([how](docs/SETUP.md#working-on-the-code-without-python)).
+If a release has `melee.exe`, put it in its own folder and open it. No Python or Git needed. If Windows says it
+protected your PC, choose More info, then Run anyway. Setup may ask to install Microsoft's Visual C++ runtime.
 
-You bring your own NTSC 1.02 disc image. First-run setup takes about 10 minutes and 1 GB.
+No release? Build it with `python scripts/app/build.py` (makes `dist/app/melee.exe`). To work on the code without
+Python, see [here](docs/SETUP.md#working-on-the-code-without-python).
+
+You need your own NTSC 1.02 disc image. First setup takes about 10 minutes and 1 GB.
 
 ## Install From Source
 
-Windows, Python 3.12 or newer, Git.
+You need Windows, Python 3.12 or newer, and Git.
 
 ```bash
 git clone <this repo> lincorp-labs
@@ -43,13 +35,10 @@ python -m ssbm.app
 python -m ssbm.app ask "can i crouch under falcon's grab"
 ```
 
-The first line reads your disc image (it is never written to), fetches the pinned pieces it needs and builds the fast
-engine. The second opens the clickable app in your browser, on your own machine only; add `--terminal` for the
-numbered menus instead. The third asks one question from the shell. `python -m ssbm.doctor` on its own changes
-nothing and lists what works and the exact fix for anything missing.
+Line 1 sets up from your disc (it never writes to it). Line 2 opens the app in your browser (`--terminal` for menus).
+Line 3 asks one question. `python -m ssbm.doctor` alone shows what works and how to fix the rest.
 
-Not sure what to ask, or what it can do? The [examples](examples/README.md) folder has questions of every kind, sorted
-by what you want to know, each with the real answer it gets.
+Not sure what to ask? See the [examples](examples/README.md).
 
 ## Scenario Studio
 
@@ -57,68 +46,49 @@ by what you want to know, each with the real answer it gets.
 python -m ssbm.studio --open
 ```
 
-Build a moment by hand: drag characters onto a stage, where they snap to floors, platforms and ledges, then set
-percent, state, facing, velocities and timers. Press To engine and the real game boots with that exact moment, frozen.
-From there you can step it a frame at a time, play it, and reset to the start. Open a Slippi replay to scrub through it
-and turn any frame into a scenario, or use Exact in engine to re-simulate the replay up to that frame for the precise
-game state. Scenarios save as JSON under `scenarios/`.
+Drag characters onto a stage and set their state. Press To engine to load that moment in the real game, then step it
+frame by frame. You can also turn any replay frame into a scenario. Scenarios save under `scenarios/`.
 
 ![Scenario Studio: Fox on the ledge, Marth on stage, sent to the engine with its live hurtboxes](docs/media/studio.png)
 
 ## Claude Code
 
-In Claude Code, open the folder and ask: `.mcp.json` registers the `melee` tools and the `melee-question` skill tells
-Claude how to use them.
+Open the folder in Claude Code and ask. `.mcp.json` adds the `melee` tools. The `melee-question` skill tells Claude
+how to use them.
 
 ## What Is Solid And What Is Experimental
 
-This started as one person's experiments and is released as is. Parts of it have been checked hard and parts are a
-first attempt. The table says which is which.
+Solid: setup doctor, frame data from your disc, the engine on Dolphin and the sim (`python -m ssbm.sim check`),
+mechanics formulas, the MCP server (`python scripts/mcp_smoke.py`), replays, on-shield tables, the app menus and the
+one-file build.
 
-| Part | Status | Notes |
-| --- | --- | --- |
-| Setup doctor, disc and decomp parsing | Solid | `python -m ssbm.doctor`, `ssbm/iso.py`, `ssbm/decomp.py` |
-| Ground truth and measured frame data (`ssbm/gt`) | Solid | Generated from your disc into `data/`, never shipped |
-| Engine harness on Dolphin and on the sim (`ssbm/engine`, `ssbm/sim`) | Solid | `python -m ssbm.sim check` compares the two every frame |
-| Mechanics formulas (`ssbm/mech`) | Solid | Each mirrors a named decomp function |
-| MCP server and its smoke test (`ssbm/mcp`) | Solid | `python scripts/mcp_smoke.py` |
-| Replay parser, writer, frame cache, exact re-simulation | Solid | `ssbm/replay` |
-| On-shield tables, the exchange tool, stage geometry | Solid | `ssbm/analysis` |
-| The app's menus and plain-English router, the one-file build | Solid | `ssbm/app`, `scripts/app` |
-| The clickable GUI | Experimental | First release |
-| Scenario Studio | Experimental | Dolphin only; `python scripts/studio_smoke.py` |
-| Ledgedash search and input tightness | Experimental | Narrow coverage, see the tool notes |
-| Pokemon Stadium transformations | Experimental | Dolphin only |
-| Ranked game download and the replay detectors | Experimental | The detectors are heuristics |
-| Edgeguard and recovery libraries | Experimental | Engine-built recoveries for Fox and Falco only; others come from your replay sets |
-| Routing evaluation sets | Experimental | Include a Jigglypuff-focused question set; other characters are measured less |
-| My Games and My Progress | Experimental | Master-level targets for two characters so far |
-| Engine clips (GIF renders) | Experimental | Dolphin only, optional extra; one example spec in `clips/` |
-| Native Windows build of the sim | Experimental | The WSL build is the long-proven one |
+| Experimental Part | Notes |
+| --- | --- |
+| The browser app | First release |
+| Scenario Studio | Dolphin only |
+| Ledgedash search, input tightness | Narrow coverage |
+| Pokemon Stadium transformations | Dolphin only |
+| Ranked games, replay detectors | Detectors are guesses |
+| Edgeguard and recovery libraries | Engine-built for Fox and Falco only |
+| Question routing tests | Mostly Jigglypuff |
+| My Games, My Progress | Two characters so far |
+| Engine clips (GIFs) | Dolphin only, optional |
+| Native Windows sim | WSL build is proven |
 
-Known limits: NTSC 1.02 only, Windows first, and UCF on Dolphin reads its codes from any Slippi online replay: one
-of yours via `codes_replay` in `local.toml`, or a ranked game fetched with `ssbm.replay.ranked`.
+Limits: NTSC 1.02 only, Windows first. UCF on Dolphin needs a Slippi online replay: set `codes_replay` in
+`local.toml`, or fetch one with `ssbm.replay.ranked`.
 
 ## No Game Data Here
 
-Nothing from the game is in this repository: no disc image, no extracted files, no replays. Everything derived from
-your disc is generated on your machine under `data/`, and downloads go to `external/`; neither folder is ever
-committed. This project is not affiliated with Nintendo or HAL Laboratory. See [NOTICE](NOTICE).
+No disc image, game files or replays are in this repo. Your disc's files go in `data/`, downloads in `external/`.
+Neither is committed. Not affiliated with Nintendo or HAL Laboratory. See [NOTICE](NOTICE).
 
 ## Read More
 
-- [Examples](examples/README.md): what it can do and what to ask first, with real answers
-- [Getting Started](docs/SETUP.md): setup stage by stage, and what works at each one
-- [Architecture](docs/ARCHITECTURE.md): how the engine, the sim, the tools, the app and the GUI fit, for builders
-- [Tools Reference](docs/TOOLS.md): every MCP tool in one line, with its arguments
-- [Findings](docs/FINDINGS.md): engine facts and caveats worth knowing before you measure anything
-- [Working In Claude Code](docs/CLAUDE_CODE.md): the MCP server and the skill
-- [FAQ](docs/FAQ.md)
-- [Contributing](CONTRIBUTING.md)
-
-Also in `docs/`: [SIM.md](docs/SIM.md) (the fast engine and its limits) and [CLIPS.md](docs/CLIPS.md) (GIF renders).
+[Examples](examples/README.md), [Getting Started](docs/SETUP.md), [Architecture](docs/ARCHITECTURE.md),
+[Tools Reference](docs/TOOLS.md), [Findings](docs/FINDINGS.md), [Working In Claude Code](docs/CLAUDE_CODE.md),
+[FAQ](docs/FAQ.md), [Contributing](CONTRIBUTING.md), [SIM.md](docs/SIM.md), [CLIPS.md](docs/CLIPS.md).
 
 ## License
 
-MIT for this project's own code. See [LICENSE](LICENSE), [NOTICE](NOTICE) and
-[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+MIT. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

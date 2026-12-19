@@ -60,10 +60,8 @@ def took(s: float) -> str:
     return f"{s:.0f} s" if s < 90 else f"{s / 60:.0f} min"
 
 
-HOW = """Ask any of these in the app's Ask box (`python -m ssbm.app`), from a shell with `python -m ssbm.app ask "..."`
-(`melee.exe ask "..."` without Python), or in Claude Code opened in this folder. Your own words work too: the first
-line of every answer says how the question was read. The answers below are real output, captured with
-`python examples/capture.py` (Lincorp Labs {version}, {engine}); your PC gives the same numbers from the same setup.
+HOW = """Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
+Your own words work too. These are real answers, made by `python examples/capture.py` (version {version}, {engine}).
 """
 
 
@@ -72,31 +70,29 @@ def group_page(g: dict, version: str, engine: str) -> str:
     for it in g["items"]:
         print(f"  {it['q']}", flush=True)
         out, secs = run(["-m", "ssbm.app", "ask", it["q"]])
-        lines += [f"## \"{it['q']}\"", "", it["why"], "", f"Needs: {it['needs']}. Took {took(secs)} here.", "",
+        lines += [f"## \"{it['q']}\"", "", f"{it['why']} Needs: {it['needs']}. Took {took(secs)}.", "",
                   "```", out.strip("\n").rstrip(), "```", "", f"Try next: {it['next']}", ""]
     return "\n".join(lines)
 
 
 def code_page(items: list[dict]) -> str:
     lines = ["# Build On It", "",
-             "Three short scripts that use the same pieces the app does. Run them from the repo root with `python` "
-             "(or `melee.exe` in place of `python`, docs/SETUP.md). For more: `docs/ARCHITECTURE.md`, the trap list "
-             "in `ssbm/engine/quick.py`, and `docs/TOOLS.md` for every tool's arguments.", ""]
+             "Three short scripts. Run them from the repo folder with `python` (or `melee.exe`). "
+             "More: `docs/ARCHITECTURE.md` and `docs/TOOLS.md`.", ""]
     for it in items:
         print(f"  {it['file']}", flush=True)
         src = (HERE / it["file"]).read_text(encoding="utf-8").rstrip()
         out, secs = run([str(HERE / it["file"])])
-        lines += [f"## {it['title']}", "", it["why"], "", f"[`examples/{it['file']}`]({it['file']})", "",
+        lines += [f"## {it['title']}", "", f"{it['why']} [`examples/{it['file']}`]({it['file']})", "",
                   "```python", src, "```", "", f"Output (took {took(secs)}):", "", "```", out.rstrip(), "```", ""]
     return "\n".join(lines)
 
 
 def index(cat: dict) -> str:
-    rows = ["| Group | Questions |", "| --- | --- |"]
+    rows = ["| You Want To | Page | Try |", "| --- | --- | --- |"]
     for g in cat["groups"]:
-        qs = "; ".join(f"\"{it['q']}\"" for it in g["items"])
-        rows.append(f"| [{g['title']}]({g['id']}.md) | {qs} |")
-    rows.append(f"| [Build On It]({CODE_PAGE}.md) | " + "; ".join(c["title"] for c in cat["code"]) + " |")
+        rows.append(f"| {g['goal']} | [{g['title']}]({g['id']}.md) | \"{g['items'][0]['q']}\" |")
+    rows.append(f"| {cat['code_goal']} | [Build On It]({CODE_PAGE}.md) | {cat['code'][0]['title']} |")
     return "\n".join(rows)
 
 

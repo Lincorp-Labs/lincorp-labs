@@ -1,17 +1,13 @@
 # Start Here
 
-Two questions to ask first: what is set up on this PC, and what the app can do. The first one also tells you the next step when something is missing.
+Ask these first. The first one also tells you what to fix.
 
-Ask any of these in the app's Ask box (`python -m ssbm.app`), from a shell with `python -m ssbm.app ask "..."`
-(`melee.exe ask "..."` without Python), or in Claude Code opened in this folder. Your own words work too: the first
-line of every answer says how the question was read. The answers below are real output, captured with
-`python examples/capture.py` (Lincorp Labs 0.2.1, on the sim); your PC gives the same numbers from the same setup.
+Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
 
 ## "is everything installed"
 
-The setup check. Every line says what works now and the exact fix for what does not.
-
-Needs: nothing. Took 1 s here.
+Shows what works and how to fix what does not. Needs: nothing. Took 1 s.
 
 ```
 This PC (files in .):
@@ -27,9 +23,7 @@ Try next: Anything marked MISS: run the fix it names, or open Setup in the app.
 
 ## "what can you do"
 
-The app's own list of question types, with an example of each.
-
-Needs: nothing. Took 1 s here.
+Lists every kind of question, with an example. Needs: nothing. Took 1 s.
 
 ```
 Things you can type at the Ask prompt (your own words work; these are only examples):

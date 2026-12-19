@@ -1,17 +1,13 @@
 # Punish It
 
-What you can do after blocking or absorbing a move: crouch cancel, out of shield, a platform shield drop, and frame advantage on shield.
+What you can do after you block or crouch through a hit.
 
-Ask any of these in the app's Ask box (`python -m ssbm.app`), from a shell with `python -m ssbm.app ask "..."`
-(`melee.exe ask "..."` without Python), or in Claude Code opened in this folder. Your own words work too: the first
-line of every answer says how the question was read. The answers below are real output, captured with
-`python examples/capture.py` (Lincorp Labs 0.2.1, on the sim); your PC gives the same numbers from the same setup.
+Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
 
 ## "can peach crouch cancel fox's dash attack and down smash at 30%"
 
-The crouch cancel, then the punish as early as it comes out: does it land before Fox can act or escape.
-
-Needs: an engine. Took 3 s here.
+Crouch cancel, then punish. Does it land in time? Needs: an engine. Took 3 s.
 
 ```
 Reading this as: engine: Peach crouch cancels Fox's dash attack at 30% and answers with down smash.
@@ -27,9 +23,7 @@ Try next: Change the percent: crouch cancel stops working once the knockback is 
 
 ## "can jigglypuff rest fox's up smash out of shield"
 
-The move hits a shield; the defender punishes out of shield as soon as the game allows.
-
-Needs: an engine. Took 4 s here.
+Block, then punish out of shield. Needs: an engine. Took 3 s.
 
 ```
 Reading this as: engine: Jigglypuff shields Fox's up smash and answers with down special out of shield.
@@ -45,9 +39,7 @@ Try next: can marth grab fox's dtilt out of shield
 
 ## "can jigglypuff shield drop rest after fox's uair on battlefield top platform"
 
-Shield on a platform, drop through it, punish.
-
-Needs: an engine. Took 7 s here.
+Shield on a platform, drop through, punish. Needs: an engine. Took 6 s.
 
 ```
 Reading this as: Jigglypuff shields Fox's up air on a platform (BF, top), shield drops and uses down special.
@@ -61,16 +53,14 @@ By spacing (the sim (melee-sim-light); d = units between them when the attacker 
   d 20..28: attacker off the platform
 The attacker's best spacing: d 8, nothing punishes there.
 Where it changes: d 0 -> 2: poke -> shielded (adv 12 -> -3); d 4 -> 6: shielded -> poke (adv -3 -> 12..13); d 12 -> 14: poke -> whiff
-(6 s)
+(5 s)
 ```
 
 Try next: can sheik shield drop bair after fox's uair on battlefield side platform
 
 ## "is marth's fair safe on fox's shield"
 
-Frame advantage on shield and Fox's fastest punishes out of shield, from the measured tables.
-
-Needs: the on-shield tables for Marth (Setup, Analysis packs; about 20 minutes on the sim). Took 1 s here.
+Frame advantage, and what the defender can punish with. Needs: the on-shield tables for Marth (Setup, Analysis packs). Took 1 s.
 
 ```
 Reading this as: Marth's forward air on Fox's shield.

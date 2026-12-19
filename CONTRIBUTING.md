@@ -1,78 +1,59 @@
 # Contributing
 
-Thanks for wanting to build on this. The project is released as is by a hobbyist: some parts are checked hard, others
-are a first attempt (the README table says which). Fixes, new tools, new questions for the app and better docs are all
-welcome. Reviews may be slow.
+Thanks for helping. Fixes, tools, questions and docs are all welcome. Reviews may be slow.
 
 ## Ground Rules
 
-- No game data, ever. Do not commit or attach anything under `data/` (derived from a disc image) or `external/`
-  (downloads), and no disc images, extracted game files, savestates or replays. `.gitignore` already covers them;
-  do not force them in.
-- Nothing writes to the disc image or to Slippi Launcher's files.
-- Names and offsets come from the decomp, parsed at runtime (`ssbm.decomp`, `ssbm.cstruct`, `ssbm.engine.layout`).
-  Do not hand-copy an offset. If a parser disagrees with the data, it should raise.
-- The engine is the authority. A number in a tool's output says which rule or run produced it. A status bit is not
-  proof that a fighter can act: try the action against a baseline run instead.
-- Servers bind to 127.0.0.1 only. Nothing phones home. The only network use is the pinned, checksummed downloads of
-  setup and the public ranked dataset, each after the user says yes.
-- Keep personal details out: no names, connect codes, local paths or replay file names in code, docs or test data.
-  The placeholder connect code is `ABCD#123`.
-- Engine windows stay hidden in automated runs, and at most 8 engines run at once on one PC.
+- Never commit game data: `data/`, `external/`, disc images, game files, savestates or replays.
+- Never write to the disc image or Slippi Launcher's files.
+- Names and offsets come from the decomp at runtime (`ssbm.decomp`, `ssbm.cstruct`, `ssbm.engine.layout`). Never
+  hand-copy one. A parser that disagrees with the data should raise.
+- The engine is the authority. Say which rule or run made each number. To see if a fighter can act, try the action.
+- Servers bind to 127.0.0.1 only. The network is used only for setup downloads and the ranked dataset, after a yes.
+- No names, connect codes, local paths or replay names. Use `ABCD#123` as a connect code.
+- Hide engine windows in automated runs. At most 8 engines at once.
 
 ## Style
 
-Python 3.12 or newer, standard library first (NumPy is the one dependency; Pillow is an optional extra for clips).
-Command lines are `python -m <module>`, and each module's docstring is its documentation, so keep it true. A module
-that reimplements engine logic names the decomp function it mirrors. The GUI is plain JavaScript with no build step
-and no CDN.
-
-In text meant for users: plain sentences, title case headings and labels, no em dashes.
+Python 3.12+, standard library first, NumPy the one dependency. Commands are `python -m <module>`; keep each docstring
+true. Engine logic names its decomp function. The GUI is plain JavaScript, no build step, no CDN. User text: short
+sentences, Title Case headings, no em dashes.
 
 ## Checks Before A Pull Request
 
-Run what your change touches. Each check skips what your setup cannot run and says why. GitHub runs the checks that
-need no disc image on every push and pull request (`.github/workflows/ci.yml`: lint, `python scripts/ci/imports.py`,
-the router sets and the GUI smoke).
+Run what you touched. CI runs the ones that need no disc (`.github/workflows/ci.yml`).
 
-| You changed | Run |
+| You Changed | Run |
 | --- | --- |
-| An MCP tool, or anything a tool calls | `python scripts/mcp_smoke.py` |
-| Engine workers, hooks (comments in the C files included), struct layouts | `python -m ssbm.sim check` (and `--native` for the Windows build) |
-| The app's seeds, lexicon or routing rules | `python -m ssbm.app eval --set dev` and `--set puff-dev` |
-| The GUI or the app's menus | `python scripts/app/gui_smoke.py` |
-| The scenario studio | `python scripts/studio_smoke.py --engine` and `python scripts/studio_exact_smoke.py --replay PATH.slp` (Playwright) |
-| The one-file build or what goes into it | `python scripts/app/build.py --check` |
+| An MCP tool | `python scripts/mcp_smoke.py` |
+| Engine workers, hooks, layouts | `python -m ssbm.sim check` (and `--native`) |
+| App routing | `python -m ssbm.app eval --set dev` and `--set puff-dev` |
+| GUI or menus | `python scripts/app/gui_smoke.py` |
+| Scenario Studio | `python scripts/studio_smoke.py --engine` and `python scripts/studio_exact_smoke.py --replay PATH.slp` |
+| One-file build | `python scripts/app/build.py --check` |
 
-Two rules about the routing sets: tune on `dev` and `puff-dev` only. `test` and `puff-test` are held out, so report
-their numbers and never adjust seeds or rules to raise them.
+Tune routing on `dev` and `puff-dev` only. Only report `test` and `puff-test`.
 
-Two revisions are pinned because the code is proven on them: the decomp (`DECOMP_REV` in `ssbm/doctor.py`) and
-melee-sim-light (`REV` in `scripts/simlight/build.sh` for the WSL build, and `MSL_REV` with `MSL_TREE` in
-`ssbm/sim/native.py` for the Windows build: move both together). Move a pin only together with a passing
-`python -m ssbm.sim check` (and `--native`).
+Two pins: `DECOMP_REV` in `ssbm/doctor.py`, and melee-sim-light's `REV` in `scripts/simlight/build.sh` with `MSL_REV`
+and `MSL_TREE` in `ssbm/sim/native.py` (move both together). Move a pin only with a passing `python -m ssbm.sim check`
+(and `--native`).
 
 ## Where Things Go
 
-- A new kind of question for the app: an intent in `ssbm/app/intents.py`, a few seeds in `ssbm/app/seeds.json`, its
-  wording in `ssbm/app/say.py`. A nickname or slang term is one string in `ssbm/app/lexicon.py`.
-- A new MCP tool: a function with the `@tool` decorator in `ssbm/mcp/tools.py`, or in a file named
-  `ssbm/<package>/mcp_<topic>.py` next to the code it wraps (found by file name). Add a check to
-  `scripts/mcp_smoke.py`, or a `smoke(check)` function in your module, and a line in `docs/TOOLS.md`.
-- A new engine case for the Dolphin versus sim comparison: `cases()` in `ssbm/sim/check.py`, built from
-  `ssbm/engine/setups.py`.
-- A new example: a question in `examples/catalog.json`, then `python examples/capture.py --only NN` to capture
-  its real answer into the page.
-- A finding you measured: a section in `NOTES.md`, in the format its header describes. The `lookup` tool reads it.
+- App question: `ssbm/app/intents.py`, `ssbm/app/seeds.json`, `ssbm/app/say.py`. Nickname: `ssbm/app/lexicon.py`.
+- MCP tool: `@tool` in `ssbm/mcp/tools.py` or `ssbm/<package>/mcp_<topic>.py`, plus a check in
+  `scripts/mcp_smoke.py` (or `smoke(check)`) and a line in `docs/TOOLS.md`.
+- Engine test case: `cases()` in `ssbm/sim/check.py`, from `ssbm/engine/setups.py`.
+- Example: `examples/catalog.json`, then `python examples/capture.py --only NN`.
+- Finding: a section in `NOTES.md`.
 
-`docs/ARCHITECTURE.md` explains how the layers fit before you start.
+Start with `docs/ARCHITECTURE.md`.
 
 ## Reporting A Bug
 
-Include the output of `python -m ssbm.doctor`, the exact command or question, and what you expected. For an engine
-result you doubt, the tool call as JSON is the best report: anyone can run it again. Leave out replay files and
-anything else personal.
+Send the output of `python -m ssbm.doctor`, the exact command or question, and what you expected. For an engine
+result, send the tool call as JSON. No replays or personal files.
 
 ## License
 
-By contributing you agree that your contribution is released under the project's license (see `LICENSE`).
+Your contribution uses the project's license (`LICENSE`).

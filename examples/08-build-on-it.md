@@ -1,12 +1,10 @@
 # Build On It
 
-Three short scripts that use the same pieces the app does. Run them from the repo root with `python` (or `melee.exe` in place of `python`, docs/SETUP.md). For more: `docs/ARCHITECTURE.md`, the trap list in `ssbm/engine/quick.py`, and `docs/TOOLS.md` for every tool's arguments.
+Three short scripts. Run them from the repo folder with `python` (or `melee.exe`). More: `docs/ARCHITECTURE.md` and `docs/TOOLS.md`.
 
 ## An Engine Scene In Python
 
-Place two characters, script both, read every frame. The building block behind the engine answers.
-
-[`examples/code/01_engine_scene.py`](code/01_engine_scene.py)
+Place two characters, press buttons, read every frame. [`examples/code/01_engine_scene.py`](code/01_engine_scene.py)
 
 ```python
 """An engine scene in Python: Fox shines a standing Marth from a few distances; which ones hit, and for how much.
@@ -37,7 +35,7 @@ with Scene("Fx", "Ms", stage="FD") as s:          # p1 = Fox, p2 = Marth, on Fin
             print(f"{gap:>2} units apart: misses")
 ```
 
-Output (took 3 s):
+Output (took 2 s):
 
 ```
  6 units apart: hits for 5%   Marth's states: Wait@0 DamageN3@1
@@ -48,9 +46,7 @@ Output (took 3 s):
 
 ## A Replay Statistic In Python
 
-Read a replay set's frame cache with numpy: here, how much of each game each character spends in shield.
-
-[`examples/code/02_replay_stats.py`](code/02_replay_stats.py)
+Read replays fast with numpy. Here: time spent in shield. [`examples/code/02_replay_stats.py`](code/02_replay_stats.py)
 
 ```python
 """A replay statistic in Python: how much of each game each character spends holding shield, from a replay set's frame
@@ -103,9 +99,7 @@ replay set 'ranked/MARTH_master-master': time in shield by character
 
 ## The Tools From Python
 
-The same tools the app and Claude Code use, called from a script, JSON in and JSON out.
-
-[`examples/code/03_tools_from_python.py`](code/03_tools_from_python.py)
+Call the same tools the app uses. Data in, data out. [`examples/code/03_tools_from_python.py`](code/03_tools_from_python.py)
 
 ```python
 """The tools from Python: the functions behind the app and the MCP server (`python -m ssbm.mcp list` names them all),
@@ -132,7 +126,7 @@ print()
 print("Fox's state for shield stun:", tools.call("states", {"char": "Fx", "query": "GuardSetOff"})["states"])
 ```
 
-Output (took 1 s):
+Output (took 0 s):
 
 ```
 Marth's forward air

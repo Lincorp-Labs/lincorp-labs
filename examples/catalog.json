@@ -1,124 +1,246 @@
 {
   "groups": [
-    {"id": "01-start-here", "title": "Start Here",
-     "intro": "Two questions to ask first: what is set up on this PC, and what the app can do. The first one also tells you the next step when something is missing.",
-     "items": [
-       {"q": "is everything installed", "needs": "nothing",
-        "why": "The setup check. Every line says what works now and the exact fix for what does not.",
-        "next": "Anything marked MISS: run the fix it names, or open Setup in the app."},
-       {"q": "what can you do", "needs": "nothing",
-        "why": "The app's own list of question types, with an example of each.",
-        "next": "Pick a line, change the characters and the move, and ask it."}
-     ]},
-    {"id": "02-look-it-up", "title": "Look It Up",
-     "intro": "Instant answers from data measured on your own disc image: frame data, attributes, action states and the notes. Nothing runs in the engine.",
-     "items": [
-       {"q": "how many frames is marth's fair", "needs": "frame data for Marth (measured once, about a minute on the sim)",
-        "why": "Startup, active frames, damage, angles, landing lag with and without an L-cancel, and the auto-cancel window.",
-        "next": "Is it safe on shield? See Punish It. Does it beat another move? See Will It Hit."},
-       {"q": "how fast is fox's shine", "needs": "frame data for Fox",
-        "why": "Specials work too: \"shine\" is read as Fox's down special.",
-        "next": "how fast is falco's shine, how many frames is sheik's needle"},
-       {"q": "what are the frames on falcon's ledge roll", "needs": "frame data for Captain Falcon",
-        "why": "Ledge options, throws and landing lag are measured as well as attacks.",
-        "next": "what are the frames on marth's ledge attack"},
-       {"q": "how heavy is jigglypuff", "needs": "frame data for Jigglypuff",
-        "why": "A character's attributes (weight, jumpsquat, fall speeds, jumps) and move list.",
-        "next": "how heavy is falcon, how fast does fox fall"},
-       {"q": "what is the state id for shield stun", "needs": "the disc's ground truth",
-        "why": "Action state ids and names, for reading replays or writing your own scripts. With no character named it uses yours (Marth here).",
-        "next": "what are fox's firefox states"},
-       {"q": "what do the notes say about crouch cancel", "needs": "nothing",
-        "why": "Searches NOTES.md, the project's record of engine findings, each with how it was measured.",
-        "next": "what do the notes say about shield drops"}
-     ]},
-    {"id": "03-will-it-hit", "title": "Will It Hit?",
-     "intro": "Two characters placed in the real game's engine and the moves pressed, frame by frame. The answer is what the engine did, not a formula.",
-     "items": [
-       {"q": "can marth crouch under falcon's grab", "needs": "an engine (the sim or Dolphin)",
-        "why": "Tries the move at every distance against a standing and a crouching defender.",
-        "next": "can fox crouch under marth's grab"},
-       {"q": "does marth's dtilt shield poke fox", "needs": "an engine",
-        "why": "A held, full shield: does the hitbox reach past it, and from how far.",
-        "next": "does falco's dair shield poke sheik"},
-       {"q": "how far does fox's bair reach on marth", "needs": "an engine",
-        "why": "The distances a move connects from, against a real hurtbox.",
-        "next": "how far does sheik's ftilt reach on fox"},
-       {"q": "does falco's nair beat marth's fair", "needs": "an engine",
-        "why": "Both press on the same frame at several distances: who gets hit, who trades.",
-        "next": "does fox's uair beat sheik's nair"},
-       {"q": "does sheik's ftilt hit fox from 15 units away", "needs": "an engine",
-        "why": "One exact spacing: when it hits and for how much.",
-        "next": "Try 20 units, or the same move against another character."}
-     ]},
-    {"id": "04-punish-it", "title": "Punish It",
-     "intro": "What you can do after blocking or absorbing a move: crouch cancel, out of shield, a platform shield drop, and frame advantage on shield.",
-     "items": [
-       {"q": "can peach crouch cancel fox's dash attack and down smash at 30%", "needs": "an engine",
-        "why": "The crouch cancel, then the punish as early as it comes out: does it land before Fox can act or escape.",
-        "next": "Change the percent: crouch cancel stops working once the knockback is too high."},
-       {"q": "can jigglypuff rest fox's up smash out of shield", "needs": "an engine",
-        "why": "The move hits a shield; the defender punishes out of shield as soon as the game allows.",
-        "next": "can marth grab fox's dtilt out of shield"},
-       {"q": "can jigglypuff shield drop rest after fox's uair on battlefield top platform", "needs": "an engine",
-        "why": "Shield on a platform, drop through it, punish.",
-        "next": "can sheik shield drop bair after fox's uair on battlefield side platform"},
-       {"q": "is marth's fair safe on fox's shield", "needs": "the on-shield tables for Marth (Setup, Analysis packs; about 20 minutes on the sim)",
-        "why": "Frame advantage on shield and Fox's fastest punishes out of shield, from the measured tables.",
-        "next": "is fox's dair safe on marth's shield"}
-     ]},
-    {"id": "05-when-does-it-kill", "title": "When Does It Kill?",
-     "intro": "The engine searches for the lowest percent a move KOs at, without DI and with the defender's best survival DI.",
-     "items": [
-       {"q": "what percent does jigglypuff's rest kill fox", "needs": "an engine",
-        "why": "A KO here means carried into a blast zone by the hit, not a missed recovery.",
-        "next": "what percent does jigglypuff's rest kill marth"},
-       {"q": "when does marth's fsmash kill fox", "needs": "an engine",
-        "why": "The same search for a smash attack.",
-        "next": "when does marth's fsmash kill me (your own character, from Setup)"},
-       {"q": "does falcon's knee kill marth at 90%", "needs": "an engine",
-        "why": "One percent: yes or no, with and without DI.",
-        "next": "Raise or lower the percent to find the line."}
-     ]},
-    {"id": "06-ledge-and-edgeguards", "title": "Ledge And Edgeguards",
-     "intro": "The ledge game from the engine: the best ledgedash on each stage, and which recoveries an edgeguard reaches.",
-     "items": [
-       {"q": "how much galint does sheik's ledgedash get", "needs": "an engine",
-        "why": "Galint is the intangibility left after a ledgedash: the engine's best on each legal stage.",
-        "next": "how much galint does marth's ledgedash get"},
-       {"q": "can marth ledgehop fair fox's firefox on battlefield", "needs": "the edgeguard library (Setup, Analysis packs)",
-        "why": "Every Firefox angle in the library against the edgeguard: which ones it reaches, when to press, the KO percents.",
-        "next": "Try another stage, or a move from the stage instead of the ledge."}
-     ]},
-    {"id": "07-real-games", "title": "What Do Real Players Do?",
-     "intro": "Statistics from replay sets: your own games, or public ranked games of one character fetched in the app. Engine answers say what is possible; these say what people actually do.",
-     "items": [
-       {"q": "which replay sets do i have", "needs": "a replay set",
-        "why": "What is loaded and how many games.",
-        "next": "Get more: Setup, My games, or fetch ranked games of a character."},
-       {"q": "how often do marths tech in place", "needs": "a replay set with that character",
-        "why": "Tech choices (in place, away, in, missed).",
-        "next": "how often do marths tech in place vs fox"},
-       {"q": "what do marths do out of shield vs fox", "needs": "a replay set",
-        "why": "What players actually pick after their shield is hit.",
-        "next": "Compare with the engine: can marth grab fox's dtilt out of shield."},
-       {"q": "what do marths do from the ledge", "needs": "a replay set",
-        "why": "Ledge options by how often they are picked.",
-        "next": "how often do marths ledgedash well"},
-       {"q": "how often do marths ledgedash well", "needs": "a replay set (and the ledgedash reference, offered the first time)",
-        "why": "Real ledgedashes: how often they work, the galint they get, and what the failed ones did wrong.",
-        "next": "Your own: point My games at your replays and ask about your character."},
-       {"q": "how often do marths use fair and what happens after", "needs": "a replay set",
-        "why": "How often a move is used and who gets hit first after it.",
-        "next": "how often do marths use dtilt and what happens after"}
-     ]}
+    {
+      "id": "01-start-here",
+      "title": "Start Here",
+      "intro": "Ask these first. The first one also tells you what to fix.",
+      "items": [
+        {
+          "q": "is everything installed",
+          "needs": "nothing",
+          "why": "Shows what works and how to fix what does not.",
+          "next": "Anything marked MISS: run the fix it names, or open Setup in the app."
+        },
+        {
+          "q": "what can you do",
+          "needs": "nothing",
+          "why": "Lists every kind of question, with an example.",
+          "next": "Pick a line, change the characters and the move, and ask it."
+        }
+      ],
+      "goal": "Check setup"
+    },
+    {
+      "id": "02-look-it-up",
+      "title": "Look It Up",
+      "intro": "Instant answers from your own game files. No engine needed.",
+      "items": [
+        {
+          "q": "how many frames is marth's fair",
+          "needs": "frame data for Marth",
+          "why": "Startup, active frames, damage, and landing lag.",
+          "next": "Is it safe on shield? See Punish It. Does it beat another move? See Will It Hit."
+        },
+        {
+          "q": "how fast is fox's shine",
+          "needs": "frame data for Fox",
+          "why": "Specials work too.",
+          "next": "how fast is falco's shine, how many frames is sheik's needle"
+        },
+        {
+          "q": "what are the frames on falcon's ledge roll",
+          "needs": "frame data for Captain Falcon",
+          "why": "Ledge options and throws are measured too.",
+          "next": "what are the frames on marth's ledge attack"
+        },
+        {
+          "q": "how heavy is jigglypuff",
+          "needs": "frame data for Jigglypuff",
+          "why": "Weight, jumpsquat, fall speed, jumps, and the move list.",
+          "next": "how heavy is falcon, how fast does fox fall"
+        },
+        {
+          "q": "what is the state id for shield stun",
+          "needs": "the disc's ground truth",
+          "why": "Action state names and numbers. Uses your character if you name none (Marth here).",
+          "next": "what are fox's firefox states"
+        },
+        {
+          "q": "what do the notes say about crouch cancel",
+          "needs": "nothing",
+          "why": "Searches the project's notes.",
+          "next": "what do the notes say about shield drops"
+        }
+      ],
+      "goal": "Look up frames, weight, states"
+    },
+    {
+      "id": "03-will-it-hit",
+      "title": "Will It Hit?",
+      "intro": "The real game engine places two characters and presses the buttons. You see what happened.",
+      "items": [
+        {
+          "q": "can marth crouch under falcon's grab",
+          "needs": "an engine (the sim or Dolphin)",
+          "why": "Tries every distance, standing and crouching.",
+          "next": "can fox crouch under marth's grab"
+        },
+        {
+          "q": "does marth's dtilt shield poke fox",
+          "needs": "an engine",
+          "why": "Checks if the move gets past a full shield.",
+          "next": "does falco's dair shield poke sheik"
+        },
+        {
+          "q": "how far does fox's bair reach on marth",
+          "needs": "an engine",
+          "why": "The distances where the move hits.",
+          "next": "how far does sheik's ftilt reach on fox"
+        },
+        {
+          "q": "does falco's nair beat marth's fair",
+          "needs": "an engine",
+          "why": "Both press on the same frame. Who wins?",
+          "next": "does fox's uair beat sheik's nair"
+        },
+        {
+          "q": "does sheik's ftilt hit fox from 15 units away",
+          "needs": "an engine",
+          "why": "One exact spacing.",
+          "next": "Try 20 units, or the same move against another character."
+        }
+      ],
+      "goal": "Know if a move hits"
+    },
+    {
+      "id": "04-punish-it",
+      "title": "Punish It",
+      "intro": "What you can do after you block or crouch through a hit.",
+      "items": [
+        {
+          "q": "can peach crouch cancel fox's dash attack and down smash at 30%",
+          "needs": "an engine",
+          "why": "Crouch cancel, then punish. Does it land in time?",
+          "next": "Change the percent: crouch cancel stops working once the knockback is too high."
+        },
+        {
+          "q": "can jigglypuff rest fox's up smash out of shield",
+          "needs": "an engine",
+          "why": "Block, then punish out of shield.",
+          "next": "can marth grab fox's dtilt out of shield"
+        },
+        {
+          "q": "can jigglypuff shield drop rest after fox's uair on battlefield top platform",
+          "needs": "an engine",
+          "why": "Shield on a platform, drop through, punish.",
+          "next": "can sheik shield drop bair after fox's uair on battlefield side platform"
+        },
+        {
+          "q": "is marth's fair safe on fox's shield",
+          "needs": "the on-shield tables for Marth (Setup, Analysis packs)",
+          "why": "Frame advantage, and what the defender can punish with.",
+          "next": "is fox's dair safe on marth's shield"
+        }
+      ],
+      "goal": "Punish after you block"
+    },
+    {
+      "id": "05-when-does-it-kill",
+      "title": "When Does It Kill?",
+      "intro": "The engine finds the lowest percent a move kills at, with and without DI.",
+      "items": [
+        {
+          "q": "what percent does jigglypuff's rest kill fox",
+          "needs": "an engine",
+          "why": "A kill means the hit sends them past the blast zone.",
+          "next": "what percent does jigglypuff's rest kill marth"
+        },
+        {
+          "q": "when does marth's fsmash kill fox",
+          "needs": "an engine",
+          "why": "The same, for a smash attack.",
+          "next": "when does marth's fsmash kill me (your own character, from Setup)"
+        },
+        {
+          "q": "does falcon's knee kill marth at 90%",
+          "needs": "an engine",
+          "why": "Yes or no at one percent.",
+          "next": "Raise or lower the percent to find the line."
+        }
+      ],
+      "goal": "Know when a move kills"
+    },
+    {
+      "id": "06-ledge-and-edgeguards",
+      "title": "Ledge And Edgeguards",
+      "intro": "The best ledgedash on each stage, and which recoveries an edgeguard catches.",
+      "items": [
+        {
+          "q": "how much galint does sheik's ledgedash get",
+          "needs": "an engine",
+          "why": "Galint is the invincibility left after a ledgedash.",
+          "next": "how much galint does marth's ledgedash get"
+        },
+        {
+          "q": "can marth ledgehop fair fox's firefox on battlefield",
+          "needs": "the edgeguard library (Setup, Analysis packs)",
+          "why": "Which Firefox angles it catches, and when to press.",
+          "next": "Try another stage, or a move from the stage instead of the ledge."
+        }
+      ],
+      "goal": "Ledgedash and edgeguard"
+    },
+    {
+      "id": "07-real-games",
+      "title": "What Do Real Players Do?",
+      "intro": "Numbers from real replays. The engine says what is possible. Replays say what players really do.",
+      "items": [
+        {
+          "q": "which replay sets do i have",
+          "needs": "a replay set",
+          "why": "What replays are loaded.",
+          "next": "Get more: Setup, My games, or fetch ranked games of a character."
+        },
+        {
+          "q": "how often do marths tech in place",
+          "needs": "a replay set with that character",
+          "why": "How often players pick each tech option.",
+          "next": "how often do marths tech in place vs fox"
+        },
+        {
+          "q": "what do marths do out of shield vs fox",
+          "needs": "a replay set",
+          "why": "What players do after blocking a hit.",
+          "next": "Compare with the engine: can marth grab fox's dtilt out of shield."
+        },
+        {
+          "q": "what do marths do from the ledge",
+          "needs": "a replay set",
+          "why": "Ledge options, most common first.",
+          "next": "how often do marths ledgedash well"
+        },
+        {
+          "q": "how often do marths ledgedash well",
+          "needs": "a replay set",
+          "why": "How often real ledgedashes work, and what went wrong.",
+          "next": "Your own: point My games at your replays and ask about your character."
+        },
+        {
+          "q": "how often do marths use fair and what happens after",
+          "needs": "a replay set",
+          "why": "How often a move is used, and who gets hit next.",
+          "next": "how often do marths use dtilt and what happens after"
+        }
+      ],
+      "goal": "See what real players do"
+    }
   ],
   "code": [
-    {"file": "code/01_engine_scene.py", "title": "An Engine Scene In Python",
-     "why": "Place two characters, script both, read every frame. The building block behind the engine answers."},
-    {"file": "code/02_replay_stats.py", "title": "A Replay Statistic In Python",
-     "why": "Read a replay set's frame cache with numpy: here, how much of each game each character spends in shield."},
-    {"file": "code/03_tools_from_python.py", "title": "The Tools From Python",
-     "why": "The same tools the app and Claude Code use, called from a script, JSON in and JSON out."}
-  ]
+    {
+      "file": "code/01_engine_scene.py",
+      "title": "An Engine Scene In Python",
+      "why": "Place two characters, press buttons, read every frame."
+    },
+    {
+      "file": "code/02_replay_stats.py",
+      "title": "A Replay Statistic In Python",
+      "why": "Read replays fast with numpy. Here: time spent in shield."
+    },
+    {
+      "file": "code/03_tools_from_python.py",
+      "title": "The Tools From Python",
+      "why": "Call the same tools the app uses. Data in, data out."
+    }
+  ],
+  "code_goal": "Write your own scripts"
 }

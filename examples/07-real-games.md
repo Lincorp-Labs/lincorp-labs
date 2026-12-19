@@ -1,17 +1,13 @@
 # What Do Real Players Do?
 
-Statistics from replay sets: your own games, or public ranked games of one character fetched in the app. Engine answers say what is possible; these say what people actually do.
+Numbers from real replays. The engine says what is possible. Replays say what players really do.
 
-Ask any of these in the app's Ask box (`python -m ssbm.app`), from a shell with `python -m ssbm.app ask "..."`
-(`melee.exe ask "..."` without Python), or in Claude Code opened in this folder. Your own words work too: the first
-line of every answer says how the question was read. The answers below are real output, captured with
-`python examples/capture.py` (Lincorp Labs 0.2.1, on the sim); your PC gives the same numbers from the same setup.
+Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
 
 ## "which replay sets do i have"
 
-What is loaded and how many games.
-
-Needs: a replay set. Took 1 s here.
+What replays are loaded. Needs: a replay set. Took 1 s.
 
 ```
 Reading this as: the replay sets that are loaded.
@@ -26,9 +22,7 @@ Try next: Get more: Setup, My games, or fetch ranked games of a character.
 
 ## "how often do marths tech in place"
 
-Tech choices (in place, away, in, missed).
-
-Needs: a replay set with that character. Took 1 s here.
+How often players pick each tech option. Needs: a replay set with that character. Took 1 s.
 
 ```
 Reading this as: real games (ranked/MARTH_master-master): Marth's tech choices.
@@ -47,9 +41,7 @@ Try next: how often do marths tech in place vs fox
 
 ## "what do marths do out of shield vs fox"
 
-What players actually pick after their shield is hit.
-
-Needs: a replay set. Took 1 s here.
+What players do after blocking a hit. Needs: a replay set. Took 1 s.
 
 ```
 Reading this as: real games (ranked/MARTH_master-master): what Marth does after a shield hit against Fox.
@@ -75,9 +67,7 @@ Try next: Compare with the engine: can marth grab fox's dtilt out of shield.
 
 ## "what do marths do from the ledge"
 
-Ledge options by how often they are picked.
-
-Needs: a replay set. Took 1 s here.
+Ledge options, most common first. Needs: a replay set. Took 1 s.
 
 ```
 Reading this as: real games (ranked/MARTH_master-master): what Marth does from the ledge.
@@ -99,9 +89,7 @@ Try next: how often do marths ledgedash well
 
 ## "how often do marths ledgedash well"
 
-Real ledgedashes: how often they work, the galint they get, and what the failed ones did wrong.
-
-Needs: a replay set (and the ledgedash reference, offered the first time). Took 2 s here.
+How often real ledgedashes work, and what went wrong. Needs: a replay set. Took 1 s.
 
 ```
 Reading this as: real games (ranked/MARTH_master-master): how Marth players ledgedash.
@@ -121,9 +109,7 @@ Try next: Your own: point My games at your replays and ask about your character.
 
 ## "how often do marths use fair and what happens after"
 
-How often a move is used and who gets hit first after it.
-
-Needs: a replay set. Took 2 s here.
+How often a move is used, and who gets hit next. Needs: a replay set. Took 1 s.
 
 ```
 Reading this as: real games (ranked/MARTH_master-master): Marth's forward air.
