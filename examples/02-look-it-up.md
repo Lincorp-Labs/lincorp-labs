@@ -3,7 +3,7 @@
 Instant answers from your own game files. No engine needed.
 
 Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
-Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.3, on the sim).
 
 ## "how many frames is marth's fair"
 
@@ -20,7 +20,7 @@ First active on frame 4.
   4 to 7  13%     67                   base 42, growth 70
 Can act again on frame 30 (if still in the air).
 Landing lag: 15 frames; 7 with an L-cancel (the game halves it, rounded down).
-Auto-cancels (normal landing) when landing on aerial frames 27 to 33.
+Auto-cancels (normal landing) if it lands on aerial frames 27 to 33.
 ```
 
 Try next: Is it safe on shield? See Punish It. Does it beat another move? See Will It Hit.
@@ -109,17 +109,17 @@ Reading this as: what the notes say about: crouch cancel.
 
 From the notes (4 sections):
 
-* A Few Worked Examples  (docs/FINDINGS.md, line 101)
-  - Jigglypuff's back air, late, fast-fallen and L-cancelled at its farthest spacing, is -3 on shield (d 27 against Fox and Falco, 25 against Marth and Sheik). None of six common defenders has an out-of-shield option that hits whether she then shields or jumps. Close back airs are not safe: against Fox at d 0 to 8 his shield grab punishes. (engine, `shield` and `exchange`) - Fox crouch cancelling a fresh Jigglypuff back air stays grounded through 68% and is launched from 72%. ( ...
+* A Few Worked Examples  (docs/FINDINGS.md, line 57)
+  - Jigglypuff's spaced late back air, fast-fallen and L-cancelled, is -3 on shield (d 27 vs Fox and Falco, 25 vs Marth and Sheik), and no common out-of-shield option covers both her shield and jump. Against Fox at d 0 to 8, his shield grab punishes. (engine, `shield` and `exchange`) - Fox crouch cancelling a fresh Jigglypuff back air stays grounded through 68%, launched from 72%. (engine, `exchange`) - Falco's short-hop laser misses a crouching Jigglypuff. Standing, he is +8 t ...
 
-* Mechanics That Hold For The Whole Cast  (docs/FINDINGS.md, line 25)
-  - **Crouch cancel** scales knockback by 2/3 and adds ASDI down. The fighter stays grounded while the knockback after the 2/3 is under 80, which is while the move's raw knockback is under 120. (decomp `ftCo_Damage.c`, engine) - **Shield drop through a platform** needs the stick between in-game y -0.66 and -0.70, the notch players use. At -0.70 or lower it is a spot dodge. (decomp `ftCo_Pass.c`, engine) - **Acting out of a powershield.** After a powershield of a physical hit, r ...
+* Mechanics That Hold For The Whole Cast  (docs/FINDINGS.md, line 14)
+  - Crouch cancel scales knockback by 2/3 and adds ASDI down. You stay grounded while raw knockback is under 120. (decomp `ftCo_Damage.c`, engine) - Shield drop through a platform needs the stick between y -0.66 and -0.70. At -0.70 or lower it spot dodges. (decomp `ftCo_Pass.c`, engine) - After powershielding a hit (not a projectile), release shield, then press a special one frame later: it comes out on the release's first frame. Pressing both together gives nothing; after a no ...
 
-* How To Read A Number  (docs/FINDINGS.md, line 11)
-  - **Frames.** In frame data, frame 1 is the frame whose input started the move. In engine scenes, frame 0 is the first frame after the fighters are placed. - **Spacing.** `d` is the centre-to-centre distance in game units. - **Defaults.** UCF codes on, Final Destination unless a stage is named, aerials on shield short-hopped, fast-fallen and L-cancelled. - **A KO** means the victim is carried into a blast zone by the hit. A victim with no inputs who drifts off the stage and f ...
+* How To Read A Number  (docs/FINDINGS.md, line 5)
+  - Frame data counts the input frame as 1. Engine scenes start at frame 0. - `d` is the distance between the fighters' centres, in game units. - Defaults: UCF on, Final Destination, aerials on shield short-hopped, fast-fallen and L-cancelled. - A KO means the hit carries the victim into a blast zone. - Replay numbers show what players did, not the best play. - Shield advantage: the defender's first jump minus the attacker's first free frame. Positive favours the attacker.
 
-* What Is Possible Is Not What Players Do  (docs/FINDINGS.md, line 51)
-  - The best plain ledgedash for Jigglypuff leaves 9 or 10 frames of intangibility depending on the stage. In about 3,600 attempts by master-rank players in public ranked games, 91% landed with none left and the best seen was 5. The gap was mostly the jump-to-air-dodge timing: a median of 13 to 14 frames against the engine's 8. (engine, replays) - A widely repeated tip put the percent at which Sheik's short-hop down air knocks down a crouching Jigglypuff at around 40%. In the e ...
+* What Is Possible Is Not What Players Do  (docs/FINDINGS.md, line 34)
+  - Jigglypuff's best plain ledgedash leaves 9 or 10 frames of intangibility. In about 3,600 master-rank tries, 91% left none and the best was 5, mostly from slow jump-to-air-dodge timing (median 13 to 14 frames, engine 8). (engine, replays) - A common tip says Sheik's short-hop down air knocks down a crouching Jigglypuff at about 40%. It is 61%. (engine on Dolphin)
 ```
 
 Try next: what do the notes say about shield drops

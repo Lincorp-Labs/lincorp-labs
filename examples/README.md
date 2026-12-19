@@ -1,6 +1,6 @@
 # Examples: What Can It Do?
 
-Real questions, with the real answers the app gave. Try them on your PC with any characters.
+Real questions, with the real answers the app gave. Try them with any characters.
 
 ## Where To Start
 
@@ -27,16 +27,10 @@ Real questions, with the real answers the app gave. Try them on your PC with any
 
 ## Beyond One Question
 
-| What | In The App | Command |
-| --- | --- | --- |
-| Matchup sheet | Matchup Sheet | menu only |
-| Your replays | Setup, My games | `python -m ssbm.app mygames PATH` |
-| Your habits over time | My Progress | `python -m ssbm.app progress` |
-| Data packs | Setup, Analysis packs | `python -m ssbm.app packs` |
-| Build a moment | (separate app) | `python -m ssbm.studio --open` |
-| Ask Claude | (Claude Code) | [docs/CLAUDE_CODE.md](../docs/CLAUDE_CODE.md) |
+In the app: Matchup Sheet, My Progress (your habits over time) and Setup, Analysis packs. To build one moment by hand,
+see Scenario Studio in the [README](../README.md#scenario-studio). To ask Claude, see
+[Claude Code](../docs/CLAUDE_CODE.md).
 
 ## Keeping These True
 
-`python examples/capture.py` asks every question in `catalog.json` again and rewrites the pages. To add one, add it to
-the catalog, run the capture, and check the answer.
+`python examples/capture.py` asks every question in `catalog.json` again and rewrites the pages.

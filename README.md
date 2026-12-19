@@ -7,38 +7,27 @@ Ask Melee questions in plain English. The real game engine runs on your PC and a
 
 ![The app answering a question in the browser](docs/media/app.png)
 
-## Download And Run
+## Quickstart
 
-If a release has `melee.exe`, put it in its own folder and open it. No Python or Git needed. If Windows says it
-protected your PC, choose More info, then Run anyway. Setup may ask to install Microsoft's Visual C++ runtime.
+You need Windows and your own NTSC 1.02 disc image. First setup takes about 10 minutes and 1 GB.
 
-No release? Build it with `python scripts/app/build.py` (makes `dist/app/melee.exe`). To work on the code without
-Python, see [here](docs/SETUP.md#working-on-the-code-without-python).
+The easy way: put `melee.exe` from a release in its own folder and open it. No Python needed. If Windows says it
+protected your PC, choose More info, then Run anyway.
 
-You need your own NTSC 1.02 disc image. First setup takes about 10 minutes and 1 GB.
-
-## Install From Source
-
-You need Windows, Python 3.12 or newer, and Git.
+From source, with Python 3.12+ and Git:
 
 ```bash
 git clone <this repo> lincorp-labs
 cd lincorp-labs
 pip install -e .
-```
-
-## Quickstart
-
-```bash
 python -m ssbm.doctor setup --iso "D:/path/to/Melee.iso" --dolphin --sim
 python -m ssbm.app
 python -m ssbm.app ask "can i crouch under falcon's grab"
 ```
 
-Line 1 sets up from your disc (it never writes to it). Line 2 opens the app in your browser (`--terminal` for menus).
-Line 3 asks one question. `python -m ssbm.doctor` alone shows what works and how to fix the rest.
-
-Not sure what to ask? See the [examples](examples/README.md).
+Setup only reads your disc. Then the app opens in your browser, and the last line asks one question. To work without
+Python, see [here](docs/SETUP.md#working-on-the-code-without-python). Not sure what to ask? See the
+[examples](examples/README.md). Use Claude Code? Open this folder in it and ask ([more](docs/CLAUDE_CODE.md)).
 
 ## Scenario Studio
 
@@ -46,21 +35,13 @@ Not sure what to ask? See the [examples](examples/README.md).
 python -m ssbm.studio --open
 ```
 
-Drag characters onto a stage and set their state. Press To engine to load that moment in the real game, then step it
-frame by frame. You can also turn any replay frame into a scenario. Scenarios save under `scenarios/`.
+Drag characters onto a stage, then load that moment in the real game and step it frame by frame.
 
 ![Scenario Studio: Fox on the ledge, Marth on stage, sent to the engine with its live hurtboxes](docs/media/studio.png)
 
-## Claude Code
+## What Is Experimental
 
-Open the folder in Claude Code and ask. `.mcp.json` adds the `melee` tools. The `melee-question` skill tells Claude
-how to use them.
-
-## What Is Solid And What Is Experimental
-
-Solid: setup doctor, frame data from your disc, the engine on Dolphin and the sim (`python -m ssbm.sim check`),
-mechanics formulas, the MCP server (`python scripts/mcp_smoke.py`), replays, on-shield tables, the app menus and the
-one-file build.
+Everything not listed here is solid. NTSC 1.02 only, Windows first.
 
 | Experimental Part | Notes |
 | --- | --- |
@@ -75,20 +56,13 @@ one-file build.
 | Engine clips (GIFs) | Dolphin only, optional |
 | Native Windows sim | WSL build is proven |
 
-Limits: NTSC 1.02 only, Windows first. UCF on Dolphin needs a Slippi online replay: set `codes_replay` in
-`local.toml`, or fetch one with `ssbm.replay.ranked`.
-
-## No Game Data Here
-
-No disc image, game files or replays are in this repo. Your disc's files go in `data/`, downloads in `external/`.
-Neither is committed. Not affiliated with Nintendo or HAL Laboratory. See [NOTICE](NOTICE).
-
 ## Read More
 
-[Examples](examples/README.md), [Getting Started](docs/SETUP.md), [Architecture](docs/ARCHITECTURE.md),
-[Tools Reference](docs/TOOLS.md), [Findings](docs/FINDINGS.md), [Working In Claude Code](docs/CLAUDE_CODE.md),
-[FAQ](docs/FAQ.md), [Contributing](CONTRIBUTING.md), [SIM.md](docs/SIM.md), [CLIPS.md](docs/CLIPS.md).
+[Examples](examples/README.md), [Setup](docs/SETUP.md), [Tools](docs/TOOLS.md), [Findings](docs/FINDINGS.md),
+[FAQ](docs/FAQ.md), [Claude Code](docs/CLAUDE_CODE.md), [Architecture](docs/ARCHITECTURE.md),
+[The Sim](docs/SIM.md), [Clips](docs/CLIPS.md), [Contributing](CONTRIBUTING.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+MIT. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). This repo holds
+no disc image, game files or replays. Not affiliated with Nintendo or HAL Laboratory.

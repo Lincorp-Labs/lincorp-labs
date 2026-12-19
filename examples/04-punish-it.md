@@ -3,7 +3,7 @@
 What you can do after you block or crouch through a hit.
 
 Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
-Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.3, on the sim).
 
 ## "can peach crouch cancel fox's dash attack and down smash at 30%"
 
@@ -13,7 +13,7 @@ Crouch cancel, then punish. Does it land in time? Needs: an engine. Took 3 s.
 Reading this as: engine: Peach crouch cancels Fox's dash attack at 30% and answers with down smash.
 (Starting the engine; the first scene takes a little longer.)
 
-Peach crouches at 30%, 12 units from Fox, and takes the dash attack while holding down (crouch cancel). Then Peach answers with down smash as early as it works, and Fox tries to shield on the first frame that is possible. Run in the sim (melee-sim-light); frame 0 is the start.
+Peach crouches at 30%, 12 units from Fox, and takes the dash attack while holding down (crouch cancel). Then Peach uses down smash as early as it works, and Fox tries to shield as early as possible. Run in the sim (melee-sim-light); frame 0 is the start.
 Yes: the dash attack hits on frame 8, Peach presses down smash 6 frames later, and it lands on frame 19, before Fox can shield.
   Fox: standing, dash from frame 1, dash attack from frame 5, hit, flinching from frame 19, landing from frame 61, shield coming up from frame 65, shield dropping from frame 73, standing from frame 88
   Peach: crouching, hit, flinching from frame 8, landing from frame 11, down smash from frame 15, standing from frame 70
@@ -29,7 +29,7 @@ Block, then punish out of shield. Needs: an engine. Took 3 s.
 Reading this as: engine: Jigglypuff shields Fox's up smash and answers with down special out of shield.
 (Starting the engine; the first scene takes a little longer.)
 
-Jigglypuff holds shield 12 units from Fox, who uses up smash on it. Then Jigglypuff answers with down special as early as it works, and Fox tries to shield on the first frame that is possible. Run in the sim (melee-sim-light); frame 0 is the start.
+Jigglypuff holds shield 12 units from Fox, who uses up smash on it. Then Jigglypuff uses down special as early as it works, and Fox tries to shield as early as possible. Run in the sim (melee-sim-light); frame 0 is the start.
 Yes: the up smash hits the shield on frame 7, Jigglypuff jumps at Fox on the first frame out of shieldstun and presses down special after drifting toward them for 14 frames, and it lands on frame 47, before Fox can shield.
   Fox: standing, up smash from frame 1, launched from frame 47
   Jigglypuff: shielding, shield stun from frame 7, shielding from frame 26, jumpsquat from frame 27, jump from frame 32, down special (air) from frame 47, down special from frame 76
@@ -69,7 +69,7 @@ Marth on Fox's shield (aerials short-hopped, fast-fallen, L-cancelled). Advantag
   move  best case  range over timings  farthest spacing
   ----  ---------  ------------------  ----------------
   fair  -2         -21 to -2           28
-Out-of-shield punishes (those that hit whatever the attacker does next):
+Out-of-shield punishes (they hit whatever the attacker does next):
   attack                   advantage  always punished by  only if the attacker shields
   -----------------------  ---------  ------------------  -----------------------------------------
   fair @ 28, aerial on 20  -2         none guaranteed     wavedash in, grab, drop shield, dash grab

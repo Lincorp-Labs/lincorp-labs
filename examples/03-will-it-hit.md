@@ -3,11 +3,11 @@
 The real game engine places two characters and presses the buttons. You see what happened.
 
 Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
-Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.3, on the sim).
 
 ## "can marth crouch under falcon's grab"
 
-Tries every distance, standing and crouching. Needs: an engine (the sim or Dolphin). Took 3 s.
+Tries every distance, standing and crouching. Needs: an engine (the sim or Dolphin). Took 4 s.
 
 ```
 Reading this as: engine: can Marth crouch under Captain Falcon's grab.
@@ -47,7 +47,7 @@ Reading this as: engine: how far Fox's back air reaches on Marth.
 (Starting the engine; the first scene takes a little longer.)
 
 Fox's back air against a standing Marth at 0%, tried every 2 units from 4 to 80 apart, in the sim (melee-sim-light).
-It connects from 4 to 14 units (so its reach on Marth is about 14 units, measured between the two fighters' positions). It lands on frame 8.
+It hits from 4 to 14 units. So its reach on Marth is about 14 units (measured between the two fighters' positions). It lands on frame 8.
 ```
 
 Try next: how far does sheik's ftilt reach on fox
@@ -76,7 +76,7 @@ One exact spacing. Needs: an engine. Took 3 s.
 Reading this as: engine: does Sheik's forward tilt hit Fox (standing, 15 units, 0%).
 (Starting the engine; the first scene takes a little longer.)
 
-Sheik's forward tilt against Fox standing 15 units away at 0%, run in the sim (melee-sim-light). Frame 0 is the start; the move is pressed on the first frame.
+Sheik's forward tilt against Fox standing 15 units away at 0%, run in the sim (melee-sim-light). Frame 0 is the start. The move is pressed on the first frame.
 Yes: it hits on frame 5. Fox takes 7% in all and ends 21.6 units from Sheik's starting spot.
   Sheik: standing, forward tilt from frame 1, standing from frame 34
   Fox: standing, hit, flinching from frame 5, landing from frame 24, standing from frame 54

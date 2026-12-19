@@ -1,7 +1,7 @@
 # Engine Clips (Experimental)
 
 `ssbm.clips` turns an engine run into a GIF or MP4. It needs `setup --dolphin` and `pip install -e .[clips]`. MP4
-also needs ffmpeg on the PATH (or `ffmpeg_path` in local.toml, or `SSBM_FFMPEG`).
+also needs ffmpeg (on the PATH, or `ffmpeg_path` in local.toml).
 
 ```bash
 python -m ssbm.clips list                                   # the specs in clips/

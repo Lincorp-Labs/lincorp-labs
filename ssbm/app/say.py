@@ -127,7 +127,7 @@ def _move_block(md: dict, air: bool) -> list[str]:
     fa, act = md.get("first_active"), md.get("actionable")
     hbs = [h for h in md.get("hitboxes") or [] if isinstance(h, dict)]
     if fa:
-        out.append(f"First active on frame {fa}." + ("" if hbs else " (No hitbox of its own was seen.)"))
+        out.append(f"First active on frame {fa}." + ("" if hbs else " (No hitbox of its own.)"))
     elif not md.get("projectiles"):
         out.append("No hitbox.")
     if hbs:
@@ -170,7 +170,7 @@ def frame_data(a: dict, r: dict) -> str:
         out.append(f"Landing lag: {lag} frames; {lag // 2} with an L-cancel (the game halves it, rounded down).")
         ac = (land.get("landing_map") or {}).get("auto_cancel")
         if ac:
-            out.append(f"Auto-cancels (normal landing) when landing on aerial {spans(ac)}.")
+            out.append(f"Auto-cancels (normal landing) if it lands on aerial {spans(ac)}.")
     th = r.get("throw")
     if th:
         by = th.get("by_percent") or {}
@@ -200,7 +200,7 @@ def frame_data(a: dict, r: dict) -> str:
             rows.append([k, state_word(v.get("state", "")), spans(imm.get("intangible")).replace("frames ", "")])
         out.append(table(rows, ["option", "what it is", "intangible frames"]))
     if len(out) == 1:
-        out.append("The frame data has an entry but nothing this app knows how to word. Raw data:")
+        out.append("The frame data has an entry, but the app can't put it in words. Raw data:")
         out.append(json.dumps({k: v for k, v in r.items() if k not in ("char", "move", "frames")}, indent=1)[:1500])
     return "\n".join(out)
 
@@ -238,8 +238,8 @@ def states(a: dict, r: dict) -> str:
 def lookup(a: dict, r: dict) -> str:
     res = r.get("results") or []
     if not res:
-        return ("The notes have nothing on this yet. (They are the file NOTES.md next to the app's files; findings you "
-                "add there under a '## ' heading become searchable.)")
+        return ("The notes have nothing on this yet. (The notes are NOTES.md in the app's folder. Add a finding under "
+                "a '## ' heading and it becomes searchable.)")
     out = [f"From the notes ({len(res)} section{'s' if len(res) != 1 else ''}):"]
     for x in res[:4]:
         ex = " ".join(x["excerpt"].split())
@@ -250,10 +250,9 @@ def lookup(a: dict, r: dict) -> str:
 def shield(a: dict, r: dict) -> str:
     who = nm(r.get("attacker"))
     if not r.get("moves") and not r.get("punish"):
-        return (f"The on-shield tables for {who} are not built on this PC yet. Setup, Analysis packs, builds them in the "
-                "engine (about 20 minutes for your character against everyone, both directions). Meanwhile an engine "
-                "scene with a ground move on a shield and a named punish works, for example \"can Sheik shield grab "
-                "Fox's up smash\".")
+        return (f"The on-shield tables for {who} are not built yet. Build them in Setup, Analysis Packs (about 20 "
+                "minutes for your character against everyone, both ways). Until then, name a punish and the engine "
+                "runs it now, for example \"can Sheik shield grab Fox's up smash\".")
     out = []
     if r.get("moves"):
         out.append(f"{who} on {nm(r.get('advantage_defender'))}'s shield (aerials short-hopped, fast-fallen, L-cancelled). "
@@ -268,7 +267,7 @@ def shield(a: dict, r: dict) -> str:
     if r.get("punish_error"):
         out.append("No punish table for that pair: " + r["punish_error"].split("; ")[-1])
     if r.get("punish"):
-        out.append("Out-of-shield punishes (those that hit whatever the attacker does next):")
+        out.append("Out-of-shield punishes (they hit whatever the attacker does next):")
         rows = []
         for k, v in list(r["punish"].items())[:12]:
             rows.append([k, v.get("advantage"), ", ".join(v.get("punished_by") or []) or "none guaranteed",
@@ -280,8 +279,8 @@ def shield(a: dict, r: dict) -> str:
 # ---- replays --------------------------------------------------------------------------------------------------------
 def replay_sets(a: dict, r: dict) -> str:
     if not r:
-        return ("No replays are loaded. To add some: put .slp files in a folder data/replays/<name> inside the app's "
-                "files, then choose Setup, Build a replay set.")
+        return ("No replays are loaded. To add some, put .slp files in a folder data/replays/<name> in the app's "
+                "folder. Then choose Setup, Build A Replay Set.")
     return "Replay sets loaded:\n" + table([[k, v.get("games"), v.get("from") or "", v.get("to") or ""] for k, v in r.items()],
                                            ["set", "games", "first", "last"])
 
@@ -307,7 +306,7 @@ def _who_line(a: dict, set_: str, d: dict, what: str, ref_name: str | None = Non
         return (f"You ({nm(a.get('char'))}){vs}, {what}: {d.get('events', 0)} times in {d.get('games_with_event', 0)} of "
                 "your games" + (f", next to master {nm(a.get('char'))} players ('{ref_name}')" if ref_name else "") + ".")
     return (f"{nm(a.get('char'))}{vs}, {what}: {d.get('events', 0)} times in {d.get('games_with_event', 0)} games of the "
-            f"replay set '{set_}' (what these players did then, not a recommendation).")
+            f"replay set '{set_}' (what these players did, not a recommendation).")
 
 
 def _ledge_word(k) -> str:
@@ -340,7 +339,7 @@ def replay(intent: str, a: dict, r: dict) -> str:
     ref_name, ref = _ref_set(r)
     if d.get("events", 0) == 0:
         return (f"No such moment in the replay set '{set_}'" + (f" ({'; '.join(d['errors'][:1])})" if d.get("errors") else "")
-                + ". Check the set (menu: Replays) or ask about another matchup.")
+                + ". Check the set (Replays menu) or try another matchup.")
     if intent == "replay_oos":
         return _who_line(a, set_, d, "shield hit, what came next", ref_name) + "\n" + _groups(d, key_extra="act_at", ref=ref)
     if intent == "replay_tech":
@@ -369,7 +368,7 @@ def shield_episodes(a: dict, r: dict) -> str:
         return f"No hits on {'your' if mine else nm(a.get('char')) + chr(39) + 's'} shield{vs} in the replay set '{set_}'."
     head = (f"{'Your' if mine else nm(a.get('char')) + chr(39) + 's'} shield{vs}: {d['hits']} hits in {d['games']} games "
             f"of '{set_}'" + (f", next to '{ref_name}' ({ref.get('hits')} hits)" if ref else "") + ". Got hit first = "
-            "within 45 frames of the first free frame.")
+            "hit within 45 frames of being free to act.")
     rex = (ref or {}).get("exits") or {}
     rows = []
     for k, e in d["exits"].items():
@@ -389,8 +388,8 @@ def shield_episodes(a: dict, r: dict) -> str:
         if rare_line:
             out.append(f"Too rare to rate: {rare_line}.")
     else:                                    # every way out seen too few times for rates: the counts alone
-        out = [head, f"Each way out of shield happened too few times to rate; the counts: {rare_line or 'none'}."
-                     " More games (a larger replay set) give the rates."]
+        out = [head, f"Each way out of shield happened too few times to rate. Counts: {rare_line or 'none'}."
+                     " A bigger replay set gives rates."]
     real = {k: e for k, e in d["exits"].items() if "n" in e and e["n"] >= 10 and k.split(":")[0] != "held"}
     if real:
         net = lambda e: int(str(e.get("net", "0")).replace("+", "") or 0)  # noqa: E731
@@ -402,7 +401,7 @@ def shield_episodes(a: dict, r: dict) -> str:
                    + f". Best that {who} use: {best} (hit first {real[best]['hit_them']}, got hit {real[best]['got_hit']}).")
         missing = [k for k, x in rex.items() if "n" in x and x["n"] >= 0.05 * ref.get("hits", 1) and k not in d["exits"]]
         if missing:
-            out.append("Masters use, and " + ("you" if mine else "this set") + " never did: " + ", ".join(
+            out.append("Masters use these, and " + ("you" if mine else "this set") + " never did: " + ", ".join(
                 f"{k} ({rex[k]['share']}, hit first {rex[k]['hit_them']})" for k in missing) + ".")
     return "\n".join(out)
 
@@ -439,19 +438,19 @@ def _posture_sweep(a: dict, r: dict) -> str:
         low = [d for d in grid if r["crouch"].get(d) in ("hit", "grabbed")]
         lines.append(f"  Crouching: {where(low)}.")
         if not stand:
-            lines.insert(1, f"It never connects on a standing {de} in this scene, so the crouch cannot be judged.")
+            lines.insert(1, f"It never hits a standing {de} here, so crouching can't be judged.")
         elif not low:
             lines.insert(1, f"Yes: a crouching {de} is under it at every distance.")
         elif len(low) < len(stand):
             safe = [d for d in stand if d not in low]
-            lines.insert(1, f"Partly: crouching avoids it from {_spans(safe, grid)}, but not closer or farther than that.")
+            lines.insert(1, f"Partly: crouching avoids it only from {_spans(safe, grid)}.")
         else:
             lines.insert(1, f"No: it {word} a crouching {de} wherever it {word} a standing one.")
     else:
         poke = [d for d in grid if r["shield"].get(d) in ("hit", "grabbed")]
         block = [d for d in grid if r["shield"].get(d) == "shield"]
         if any(v == "grabbed" for v in r["shield"].values()):
-            lines.insert(1, f"It is a grab: a shield does not stop it (from {_spans(poke, grid)}).")
+            lines.insert(1, f"It is a grab, so a shield does not stop it (from {_spans(poke, grid)}).")
         elif poke:
             lines.insert(1, f"Yes: it goes past a full shield and hits {de} from {_spans(poke, grid)}.")
         elif block:
@@ -462,7 +461,7 @@ def _posture_sweep(a: dict, r: dict) -> str:
                      + (f"hits past the shield from {_spans(poke, grid)}." if poke else "never hits past the shield."))
         lines.append("  (A full, fresh shield. A shield that has been held or hit is smaller and easier to poke.)")
     if a["move"] in I.AERIALS:
-        lines.append("  (The aerial is a short hop with the attack on the first airborne frame, no drift.)")
+        lines.append("  (The aerial is a short hop, pressed on the first frame in the air, with no drift.)")
     return "\n".join(lines)
 
 
@@ -474,7 +473,7 @@ def scene_hit(a: dict, r: dict) -> str:
     at, de = nm(a["attacker"]), nm(a["defender"])
     post = {"standing": "standing", "crouch": "crouching", "shield": "shielding"}[a.get("posture", "standing")]
     head = (f"{at}'s {a['move']} against {de} {post} {num(a.get('distance', 10))} units away at {num(a.get('percent', 0))}%, "
-            f"run in {_engine(r)}. Frame 0 is the start; the move is pressed on the first frame.")
+            f"run in {_engine(r)}. Frame 0 is the start. The move is pressed on the first frame.")
     p2 = run.get("p2") or {}
     end = p2.get("end") or {}
     if w.get("grabbed") is not None:
@@ -486,10 +485,10 @@ def scene_hit(a: dict, r: dict) -> str:
     elif w.get("shield_hit") is not None:
         res = f"It hits the shield on frame {w['shield_hit']} (no damage to {de})."
     else:
-        res = f"No: it does not connect from there within {r.get('frames', 100)} frames."
+        res = f"No: it does not hit from there within {r.get('frames', 100)} frames."
     lines = [head, res, f"  {at}: {seq_words((run.get('p1') or {}).get('seq', ''))}", f"  {de}: {seq_words(p2.get('seq', ''))}"]
     if a["move"] in I.AERIALS:
-        lines.append("  (The aerial is a short hop with the attack on the first airborne frame, no drift.)")
+        lines.append("  (The aerial is a short hop, pressed on the first frame in the air, with no drift.)")
     return "\n".join(lines)
 
 
@@ -503,7 +502,7 @@ def scene_range(a: dict, r: dict) -> str:
     at, de = nm(a["attacker"]), nm(a["defender"])
     head = f"{at}'s {a['move']} against a standing {de} at 0%, tried every 2 units from 4 to 80 apart, in {_engine(r)}."
     if not hits:
-        return head + "\nIt never connects at any of those distances."
+        return head + "\nIt never hits at any of those distances."
     ds = [d for d, _ in hits]
     runs_, start = [], ds[0]
     for x, y in zip(ds, ds[1:] + [None]):
@@ -512,7 +511,7 @@ def scene_range(a: dict, r: dict) -> str:
             start = y
     span = " and ".join(f"{lo} to {hi} units" if lo != hi else f"{lo} units" for lo, hi in runs_)
     fr = sorted({f for _, f in hits})
-    return (head + f"\nIt connects from {span} (so its reach on {de} is about {ds[-1]} units, measured between the two "
+    return (head + f"\nIt hits from {span}. So its reach on {de} is about {ds[-1]} units (measured between the two "
             f"fighters' positions). It lands on frame {fr[0]}" + (f" to {fr[-1]}" if len(fr) > 1 else "") + ".")
 
 
@@ -542,17 +541,17 @@ def scene_trade(a: dict, r: dict) -> str:
 def _race(a: dict, r: dict, setup: str, took: str) -> str:
     at, de = nm(a["attacker"]), nm(a["defender"])
     esc = "jump away" if a["punish"] == "grab" else "shield"
-    head = (f"{setup} Then {de} answers with {a['punish']} as early as it works, and {at} tries to {esc} on the first "
-            f"frame that is possible. Run in {_engine(r)}; frame 0 is the start.")
+    head = (f"{setup} Then {de} uses {a['punish']} as early as it works, and {at} tries to {esc} as early as "
+            f"possible. Run in {_engine(r)}; frame 0 is the start.")
     runs = r.get("runs") or []
     if not runs:
         why = "; ".join((r.get("tally") or {}).get("dropped") or {})
         if "defender" in why:
-            return (head + f"\nNo: {de}'s {a['punish']} never lands here, even if {at} just stands still afterwards "
+            return (head + f"\nNo: {de}'s {a['punish']} never lands here, even if {at} just stands still after "
                     f"(the {a['move']} does not {took.replace('hits', 'hit', 1)}, or pushes {de} out of reach).")
         if "attacker" in why:
-            return (head + f"\nNo clear result: {at} never gets to {esc} within the scene after the {a['move']}, so the "
-                    "race cannot be run.")
+            return (head + f"\nNo clear result: {at} never gets to {esc} after the {a['move']} in this scene, so there "
+                    "is no race to run.")
         return head + f"\nNo clear result: the race cannot be run in this scene" + (f" ({why})." if why else ".")
     run = runs[0]
     w = run.get("watch") or {}
@@ -580,8 +579,8 @@ def scene_cc(a: dict, r: dict) -> str:
 
 def scene_oos(a: dict, r: dict) -> str:
     if "attacker" in r and "chars" not in r:          # an aerial: answered from the on-shield tables instead
-        return ("An aerial on shield depends on its spacing and timing, so this is answered from the on-shield tables "
-                "instead of one engine run.\n" + shield(a, r))
+        return ("An aerial on shield depends on spacing and timing, so this answer comes from the on-shield tables, "
+                "not one engine run.\n" + shield(a, r))
     return _race(a, r, f"{nm(a['defender'])} holds shield 12 units from {nm(a['attacker'])}, who uses {a['move']} on it.",
                  "hits the shield")
 
@@ -630,9 +629,9 @@ def scene_kill(a: dict, r: dict) -> str:
             if none["at"].get("how") == "DeadDown":
                 ans += f" It does send {de} off the stage, so {de} has to recover."
         lines.insert(2, ans)
-    lines.append(f"  (Percent is {de}'s before the hit. A KO means the hit carries {de} into a blast zone while {de} drifts "
-                 "back toward the stage; jumps and up-B are not played out, so a hit that only sends off stage is not "
-                 "counted. Closer to a ledge or on a smaller stage the same hit KOs earlier.)")
+    lines.append(f"  (Percent is {de}'s before the hit. A KO means the hit carries {de} into a blast zone, even while "
+                 f"drifting back toward the stage. Jumps and up-B are not played out, so a hit that only sends {de} off "
+                 "stage does not count. Near a ledge or on a smaller stage, the same hit KOs earlier.)")
     return "\n".join(lines)
 
 
@@ -660,14 +659,14 @@ def matchup_row(section: str, a: dict, r: dict) -> list:
 
 def matchup(me: str, opp: str, done: dict, backend: str | None = None) -> str:
     """The sheet from the finished tasks (done: "section/move" -> {"a": slots, "r": result})."""
-    out = [f"{nm(me)} against {nm(opp)}: measured in the engine on Final Destination, both in the middle of the stage. "
-           "KO percents are the target's percent before the hit, to the nearest 4%; survival DI is the better of the "
-           "two stick directions square to the launch. Recoveries are not played out. Every move is its strongest hit "
-           "on a target standing on the ground (an aerial is a short hop aerial), so a move that only connects on "
-           "an airborne target shows a weak hit or none."]
-    for sec, title, head in (("mine", f"Your KO moves on {nm(opp)}", ["move", "damage", "KO from, no DI", "with survival DI"]),
-                             ("theirs", f"{nm(opp)}'s KO moves on you", ["move", "damage", "KO from, no DI", "with survival DI"]),
-                             ("duck", f"Can you crouch under {nm(opp)}'s moves", ["move", "crouch under it?", "standing"])):
+    out = [f"{nm(me)} against {nm(opp)}, measured in the engine on Final Destination, both starting mid-stage. "
+           "KO percents are the target's percent before the hit, to the nearest 4%. Survival DI is the better of the "
+           "two stick directions at a right angle to the launch. Recoveries are not played out. Each move uses its "
+           "strongest hit on a standing target (aerials are short hopped), so a move that only hits airborne targets "
+           "shows a weak hit or none."]
+    for sec, title, head in (("mine", f"Your KO Moves On {nm(opp)}", ["move", "damage", "KO from, no DI", "with survival DI"]),
+                             ("theirs", f"{nm(opp)}'s KO Moves On You", ["move", "damage", "KO from, no DI", "with survival DI"]),
+                             ("duck", f"Can You Crouch Under {nm(opp)}'s Moves?", ["move", "crouch under it?", "standing"])):
         rows = [matchup_row(sec, v["a"], v["r"]) for k, v in done.items() if k.startswith(sec + "/")]
         if rows:
             out.append(f"\n{title}:\n" + table(rows, head))
@@ -698,7 +697,7 @@ def edgeguard(a: dict, r: dict) -> str:
     """The edgeguard tool's test: its coach line, a row per recovery family, the demo."""
     if r.get("error"):
         if "recovery library" in r["error"]:
-            return (f"{r['error'][:1].upper() + r['error'][1:]}. Setup, Analysis packs, Edgeguard libraries builds it (Fox and Falco: "
+            return (f"{r['error'][:1].upper() + r['error'][1:]}. Build it in Setup, Analysis Packs (Fox and Falco: "
                     "about 2 minutes a stage; others from your replay sets, about a minute).")
         return f"That edgeguard did not run: {r['error']}"
     out = [f"{nm(a['attacker'])}'s {r.get('move')} against {nm(a['victim'])}'s {r.get('library', 'recoveries')} on "
@@ -743,10 +742,10 @@ def replay_ledgedash(a: dict, r: dict) -> str:
     head = (f"{n} ledgedash{'es' if n != 1 else ''} by {nm(a['char'])} in '{r.get('source')}' "
             f"({pg} player-game{'s' if pg != 1 else ''}).")
     if not r.get("by"):
-        return (head + " No stage has the 3 or more a summary needs; a set with more of "
-                f"{nm(a['char'])}'s games answers this.")
-    out = [head + " GALINT = intangible frames left on the first frame they can act; best = the engine's best from "
-           "the same hang."]
+        return (head + " No stage has the 3 ledgedashes a summary needs. A set with more of "
+                f"{nm(a['char'])}'s games can answer this.")
+    out = [head + " GALINT = intangible frames left when they can first act. Best = the engine's best from the same "
+           "hang."]
     rows = []
     for key, v in (r.get("by") or {}).items():
         g, inp, bp = v.get("galint") or {}, v.get("inputs") or {}, v.get("best_possible") or {}
@@ -799,7 +798,7 @@ def ledgedash(a: dict, r: dict) -> str:
     if not rows:
         return json.dumps(r, indent=1, default=str)[:3000]
     return (f"{nm(a['char'])}'s best plain ledgedash (drop from the ledge, double jump, air dodge onto the stage), "
-            f"searched in {_engine(r)}. GALINT = intangible frames left on the first frame {nm(a['char'])} can act.\n"
+            f"searched in {_engine(r)}. GALINT = intangible frames left when {nm(a['char'])} can first act.\n"
             + table(rows, ["stage", "GALINT", "how"]))
 
 
@@ -841,7 +840,7 @@ def say(intent: str, a: dict, r) -> str:
         if intent.startswith("replay_"):
             return replay(intent, a, r)
     except Exception as e:  # noqa: BLE001 - a result this wording does not expect is shown as it is, never hidden
-        return (f"(Could not word this result: {type(e).__name__}: {e}. The raw result follows.)\n"
+        return (f"(Could not put this result in words: {type(e).__name__}: {e}. Here is the raw result.)\n"
                 + json.dumps(r, indent=1, default=str)[:3000])
     return json.dumps(r, indent=1, default=str)[:3000]
 

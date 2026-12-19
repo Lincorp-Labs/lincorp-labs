@@ -21,9 +21,9 @@ from dataclasses import dataclass, field
 from .. import config
 from . import lexicon as L
 
-NOT_IMPORTED = "Your own games are not imported yet: choose Import my games first."
-NO_CODE = ("Your games are imported, but your connect code is not set, so your port in them is unknown: add "
-           "me_code = \"ABCD#123\" to local.toml (games played offline or on console carry no code).")
+NOT_IMPORTED = "Your own games are not imported yet. Choose Import My Games first."
+NO_CODE = ("Your games are imported, but your connect code is not set, so the app can't tell which player is you. "
+           "Add me_code = \"ABCD#123\" to local.toml (offline and console games have no code).")
 
 
 def mine_blocked(sets) -> str:
@@ -52,7 +52,7 @@ class Node:
 
 def _main(app) -> Node:
     return Node("main", "Main menu", [
-        Item("Ask a question in plain English", ("method", "ask_loop", {}), "Ask"),
+        Item("Ask a question in your own words",("method", "ask_loop", {}), "Ask"),
         Item("Matchup sheet: my character against an opponent (KO percents, what I can crouch under)",
              ("method", "matchup_sheet", {}), "Matchup Sheet"),
         Item("Frame data for a move", ("intent", "frame_data", {}), "Frame Data"),
@@ -61,7 +61,7 @@ def _main(app) -> Node:
         Item("Action states (ids and names)", ("intent", "states", {}), "Action States"),
         Item("What the notes say about a topic", ("intent", "lookup", {}), "Notes"),
         Item("Replays: what real players did", ("menu", "replay"), "Replays"),
-        Item("My progress: two focus habits over time, next to master level", ("menu", "progress"), "My Progress"),
+        Item("My progress: two habits over time, next to master level", ("menu", "progress"), "My Progress"),
         Item("Setup and status", ("menu", "setup"), "Setup"),
         Item("Help and example questions", ("method", "show_examples", {}), "Help")], "Home")
 
@@ -90,7 +90,7 @@ def _scene(app) -> Node:
             Item("Does their move edgeguard my recovery?", ("intent", "edgeguard", {"victim": m}),
                  "Their Edgeguard On Me"),
             Item("Any two characters: choose what each presses and when", ("method", "free_scene", {}), "Free Scene")]
-        title = f"Engine scene ({L.char_name(m)} and an opponent on Final Destination, run in the engine)"
+        title = f"Engine scene: {L.char_name(m)} and an opponent on Final Destination"
     else:
         items = [
             Item("Does a move KO? (the lowest percent, with and without DI)", ("intent", "scene_kill", {}), "Does A Move KO"),
@@ -102,7 +102,7 @@ def _scene(app) -> Node:
             Item("Shield a move, then punish out of shield", ("intent", "scene_oos", {}), "Shield, Then Punish"),
             Item("Edgeguard a recovery with a move", ("intent", "edgeguard", {}), "Edgeguard A Recovery"),
             Item("Free scene: choose what each presses and when", ("method", "free_scene", {}), "Free Scene")]
-        title = "Engine scene (two characters on Final Destination, run in the engine)"
+        title = "Engine scene: two characters on Final Destination"
     return Node("scene", title, items, "Engine Scene")
 
 
@@ -110,7 +110,7 @@ def _replay(app) -> Node:
     me = app.you()
     mine = {"set": "mine", "char": me}
     move = {**mine, "move": "down special"} if me == "Pr" else mine      # a Jigglypuff player's entry is about Rest
-    return Node("replay", "Replays: what real players did (the sets you have loaded)", [
+    return Node("replay", "Replays: what real players did, from your loaded sets", [
         Item("Which replay sets are loaded", ("intent", "replay_sets", {}), "Loaded Replay Sets"),
         Item("After a shield hit: what do they do?", ("intent", "replay_oos", {}), "After A Shield Hit"),
         Item("Tech choices after a knockdown", ("intent", "replay_tech", {}), "Tech Choices"),
@@ -132,7 +132,7 @@ def _progress(app) -> Node:
         why = mine_blocked(app.sets) if hasattr(app, "sets") else ""
         return Node("progress", "My progress", [], "My Progress",
                     why if why and why != NOT_IMPORTED else
-                    "Your own games are not imported yet: choose Replays, Import my games first.")
+                    "Your own games are not imported yet. Choose Replays, then Import My Games.")
     from . import progress as P
     char, focus, _ = P.settings(char=None)
     names = " and ".join(P.METRICS[k]["label"] for k in focus)
@@ -140,8 +140,8 @@ def _progress(app) -> Node:
         Item("By month (charts open in your browser)", ("method", "progress_run", {"by": "month"}), "By Month"),
         Item("By session", ("method", "progress_run", {"by": "session"}), "By Session"),
         Item("Change my two focus habits", ("method", "progress_focus", {}), "Change My Two Focus Habits"),
-        Item("Ask Claude for a read on my progress (sends these numbers, not your replays, to Claude Code; "
-             "needs it installed)", ("method", "progress_run", {"by": "month", "claude": True}),
+        Item("Ask Claude for a read on my progress (needs Claude Code; it gets these numbers, not your replays)",
+             ("method", "progress_run", {"by": "month", "claude": True}),
              "Ask Claude For A Read")], "My Progress")
 
 
@@ -154,7 +154,7 @@ def _setup(app) -> Node:
         Item("Measure frame data for characters", ("method", "measure_menu", {}), "Measure Frame Data"),
         Item(f"Analysis packs for {me} (on-shield tables, edgeguard libraries)", ("method", "packs_menu", {}),
              "Analysis Packs"),
-        Item(f"Download real ranked games of {me} (for the replay questions)", ("method", "replay_pack", {}),
+        Item(f"Download ranked games of {me} (for replay questions)", ("method", "replay_pack", {}),
              "Download Ranked Games"),
         Item("Build a replay set from a folder of .slp files", ("method", "build_set", {}), "Build A Replay Set"),
         Item(f"Change my character (now: {L.char_name(app.main) if app.main else 'not set'})",

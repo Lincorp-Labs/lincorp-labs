@@ -3,16 +3,16 @@
 The best ledgedash on each stage, and which recoveries an edgeguard catches.
 
 Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
-Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.3, on the sim).
 
 ## "how much galint does sheik's ledgedash get"
 
-Galint is the invincibility left after a ledgedash. Needs: an engine. Took 54 s.
+Galint is the invincibility left after a ledgedash. Needs: an engine. Took 58 s.
 
 ```
 Reading this as: Sheik's best ledgedash on each stage.
 
-Sheik's best plain ledgedash (drop from the ledge, double jump, air dodge onto the stage), searched in the sim (melee-sim-light). GALINT = intangible frames left on the first frame Sheik can act.
+Sheik's best plain ledgedash (drop from the ledge, double jump, air dodge onto the stage), searched in the sim (melee-sim-light). GALINT = intangible frames left when Sheik can first act.
   stage               GALINT  how
   ------------------  ------  --------------------------------------------------------------------------------------
   Battlefield         11      jump 1 frame after the drop, air dodge 7 frames after the jump, 60 degrees below level
@@ -21,7 +21,7 @@ Sheik's best plain ledgedash (drop from the ledge, double jump, air dodge onto t
   Dream Land          11      jump 1 frame after the drop, air dodge 7 frames after the jump, 60 degrees below level
   Fountain of Dreams  11      jump 1 frame after the drop, air dodge 7 frames after the jump, 60 degrees below level
   Pokemon Stadium     11      jump 1 frame after the drop, air dodge 7 frames after the jump, 60 degrees below level
-(53 s)
+(57 s)
 ```
 
 Try next: how much galint does marth's ledgedash get

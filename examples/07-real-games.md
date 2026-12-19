@@ -3,7 +3,7 @@
 Numbers from real replays. The engine says what is possible. Replays say what players really do.
 
 Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
-Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.3, on the sim).
 
 ## "which replay sets do i have"
 
@@ -27,7 +27,7 @@ How often players pick each tech option. Needs: a replay set with that character
 ```
 Reading this as: real games (ranked/MARTH_master-master): Marth's tech choices.
 
-Marth, landing from a knockdown: 256 times in 50 games of the replay set 'ranked/MARTH_master-master' (what these players did then, not a recommendation).
+Marth, landing from a knockdown: 256 times in 50 games of the replay set 'ranked/MARTH_master-master' (what these players did, not a recommendation).
   what they did           times  share
   ----------------------  -----  -----
   missed tech, face up    125    49%
@@ -46,7 +46,7 @@ What players do after blocking a hit. Needs: a replay set. Took 1 s.
 ```
 Reading this as: real games (ranked/MARTH_master-master): what Marth does after a shield hit against Fox.
 
-Marth's shield against Fox: 111 hits in 18 games of 'ranked/MARTH_master-master'. Got hit first = within 45 frames of the first free frame.
+Marth's shield against Fox: 111 hits in 18 games of 'ranked/MARTH_master-master'. Got hit first = hit within 45 frames of being free to act.
   how they left shield  times  share  got hit first  hit first  frames after free
   --------------------  -----  -----  -------------  ---------  -----------------
   pushed off            19     17%    21%            11%        0
@@ -72,7 +72,7 @@ Ledge options, most common first. Needs: a replay set. Took 1 s.
 ```
 Reading this as: real games (ranked/MARTH_master-master): what Marth does from the ledge.
 
-Marth, hanging on the ledge, what came next: 513 times in 50 games of the replay set 'ranked/MARTH_master-master' (what these players did then, not a recommendation).
+Marth, hanging on the ledge, what came next: 513 times in 50 games of the replay set 'ranked/MARTH_master-master' (what these players did, not a recommendation).
   what they did              times  share  median frames until then
   -------------------------  -----  -----  ------------------------
   let go (drop)              404    79%    4
@@ -94,7 +94,7 @@ How often real ledgedashes work, and what went wrong. Needs: a replay set. Took 
 ```
 Reading this as: real games (ranked/MARTH_master-master): how Marth players ledgedash.
 
-150 ledgedashes by Marth in 'ranked/MARTH_master-master' (44 player-games). GALINT = intangible frames left on the first frame they can act; best = the engine's best from the same hang.
+150 ledgedashes by Marth in 'ranked/MARTH_master-master' (44 player-games). GALINT = intangible frames left when they can first act. Best = the engine's best from the same hang.
   stage  tries  landed intangible  GALINT median  best  hang (frames)  jump to dodge  frames lost to
   -----  -----  -----------------  -------------  ----  -------------  -------------  ------------------------------------
   BF     40     1 (2%)             0              4     3.5            19             hang 2.5, jump 1.5, dodge 5, air 0
@@ -114,7 +114,7 @@ How often a move is used, and who gets hit next. Needs: a replay set. Took 1 s.
 ```
 Reading this as: real games (ranked/MARTH_master-master): Marth's forward air.
 
-Marth, forward air started: 1493 times in 50 games of the replay set 'ranked/MARTH_master-master' (what these players did then, not a recommendation).
+Marth, forward air started: 1493 times in 50 games of the replay set 'ranked/MARTH_master-master' (what these players did, not a recommendation).
   then                             times
   -------------------------------  ---------
   nobody was hit within 45 frames  652 (44%)

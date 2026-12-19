@@ -67,13 +67,13 @@ async function boot() {
   }
   S.token = sessionStorage.getItem("lab-token") || "";
   if (!S.token) {
-    curtain("Open The App From Its Own Window", "This page needs the key the app makes each time it starts. Start Lincorp Labs (melee.exe, or python -m ssbm.app): it opens this page with the key.");
+    curtain("Open The App From Its Own Window", "This page needs a key that the app makes when it starts. Start Lincorp Labs (melee.exe, or python -m ssbm.app) and it opens this page for you.");
     return;
   }
   try {
     [S.state, S.vocab, S.menus] = await Promise.all([api("state"), api("vocab"), api("menus")]);
   } catch (e) {
-    curtain("The App Is Not Answering", "Start Lincorp Labs again (melee.exe, or python -m ssbm.app); it opens this page with a fresh key. (" + e.message + ")");
+    curtain("The App Is Not Answering", "Start Lincorp Labs again (melee.exe, or python -m ssbm.app). It opens this page with a new key. (" + e.message + ")");
     return;
   }
   $("version").textContent = S.state.version;
@@ -103,7 +103,7 @@ async function heartbeat() {
     await api("ping");
     S.lost = 0;
   } catch (e) {
-    if (++S.lost >= 2) curtain("The App Has Stopped", "Its window was closed, or it was quit. Start Lincorp Labs again; it opens this page with a fresh key.");
+    if (++S.lost >= 2) curtain("The App Has Stopped", "Its window was closed or it was quit. Start Lincorp Labs again to open a new page.");
   }
 }
 
@@ -122,7 +122,7 @@ async function quit() {
   if (busy && !confirm("Something is still running. Quit and stop it?")) return;
   S.closed = true;
   try { await api("quit", { method: "POST", body: {} }); } catch (e) { /* it is going away */ }
-  curtain("Lincorp Labs Has Closed", "You can close this tab. Start the app again whenever you like; what was measured is kept.");
+  curtain("Lincorp Labs Has Closed", "You can close this tab. What was measured is kept for next time.");
 }
 
 // ---- navigation -------------------------------------------------------------------------------------------------------
@@ -183,7 +183,7 @@ function askBox(typed) {
       onclick: () => { S.moreExamples = !S.moreExamples; renderView(); } }));
   const box = h("section", { class: "ask" },
     h("h2", { text: "Ask A Question" }),
-    h("p", { class: "lede", text: "Frame data, engine scenes and replay statistics from your own copy of the game. \"I\", \"my\" and a move with no owner mean your own character." }),
+    h("p", { class: "lede", text: "Frame data, engine scenes and replay stats from your own copy of the game. \"I\", \"my\" and moves with no character named mean your character." }),
     form, chips);
   if (S.moreExamples) {
     box.append(h("div", { class: "examples" }, ex.map((x) => h("button", { type: "button", onclick: () => { input.value = x.q; ask(x.q); } },
@@ -257,7 +257,7 @@ function tiles(id) {
   const wrap = h("div", { class: "tiles" });
   if (!n) return wrap;
   if (id === "setup") {
-    wrap.append(tile("Setup Wizard", "Your character, your disc image, the engines and the optional extras, step by step", "", () => { S.wizardStep = 1; go("wizard"); }));
+    wrap.append(tile("Setup Wizard", "Your character, disc image, engines and extras, step by step", "", () => { S.wizardStep = 1; go("wizard"); }));
   }
   if (n.guard) {
     wrap.append(tile("Import My Games", n.guard, "", () => runAction({ method: "import_my_games", title: "Import My Games" })));
@@ -391,7 +391,7 @@ function charGrid(current, onpick) {
 
 function pickCharacter() {
   openModal("Your Character", h("div", {},
-    h("p", { class: "about", text: "\"I\", \"my\" and a move with no owner mean this character, and the menus ask only for the opponent." }),
+    h("p", { class: "about", text: "\"I\", \"my\" and moves with no character named mean this character. Menus then ask only for the opponent." }),
     charGrid(S.state.main && S.state.main.code, async (code) => { await setMain(code); closeModal(); })), true);
 }
 
@@ -759,7 +759,7 @@ function wizard() {
 
   if (S.wizardStep === 1) {
     panel.append(h("h3", { text: "Which Character Do You Play?" }),
-      h("p", { class: "muted", text: "\"I\", \"my\" and a move with no owner will mean this character. You can change it later in Setup." }),
+      h("p", { class: "muted", text: "\"I\", \"my\" and moves with no character named will mean this character. You can change it in Setup." }),
       charGrid(st.main && st.main.code, async (code) => { await setMain(code); S.wizardStep = 2; renderView(); }));
     nav.append(next("Next", !!st.main));
   } else if (S.wizardStep === 2) {
@@ -785,12 +785,12 @@ function wizard() {
     } else if (running) {
       const pr = running.progress;
       panel.append(h("div", { class: "working" }, h("span", { class: "spin" }), h("span", { text: pr && pr.label ? titleCase(pr.label) : "Setting up" })),
-        h("p", { class: "muted", text: "This runs on its own. The Activity panel has the full log and a Cancel button; what is finished stays finished if you stop." }));
+        h("p", { class: "muted", text: "This runs on its own. The Activity panel shows the log and a Cancel button. If you stop, finished steps are kept." }));
       nav.append(back());
     } else {
       const fast = st.can_build_sim;
-      panel.append(h("p", { text: "One button does the rest: the decompilation's names (5 MB download), game data read from your disc image, and the Dolphin engine (24 MB download)"
-        + (fast ? ", then the fast engine, built on this PC (a portable compiler, 78 MB, and the engine's source, 3 MB; about 550 MB on disk). About 10 minutes in all, most of it the build." : ". This takes a few minutes.") }));
+      panel.append(h("p", { text: "One button does the rest. It downloads the game's code names (5 MB, from the decompilation) and the Dolphin engine (24 MB), and reads game data from your disc image."
+        + (fast ? " Then it builds the fast engine on this PC: a portable compiler (78 MB) and the engine's code (3 MB), about 550 MB on disk. About 10 minutes in all, mostly the build." : " This takes a few minutes.") }));
       const gap = st.hints.gt || st.hints.dolphin;
       // the gap in the doctor's own words; what follows " -> " there is the command line fix, which Retry is here
       if (gap && S.wizardTried) panel.append(h("div", { class: "gap" }, h("b", { text: "Not complete yet. " }), gap.split(" -> ")[0]));
@@ -799,12 +799,12 @@ function wizard() {
           const job = await startJob({ kind: "action", method: "first_setup", kwargs: { iso_path: S.wizardIso || st.iso.path }, title: "Set Up" }, { method: "first_setup" });
           if (job) { S.wizardJob = job.id; S.wizardTried = true; renderView(); }
         } });
-      if (S.wizardTried) panel.append(h("p", { class: "muted", text: "Retry is safe: steps that are finished are skipped." }));
+      if (S.wizardTried) panel.append(h("p", { class: "muted", text: "Retry is safe: finished steps are skipped." }));
       nav.append(back(), start);
     }
   } else {
     panel.append(h("h3", { text: "Optional Extras" }),
-      h("p", { class: "muted", text: "Each of these adds answers the app cannot give yet. Skip any of them: they stay here, under Setup." }));
+      h("p", { class: "muted", text: "Each one adds answers the app can't give yet. Skip any of them: they stay in Setup." }));
     panel.append(h("div", { class: "extras" }, (st.extras || []).map((x) => h("div", { class: "extra" },
       h("div", { class: "x-head" }, h("h4", { text: x.title }), h("span", { class: "state " + (x.done ? "done" : ""), text: x.done ? "Done" : "Not Yet" })),
       h("p", { text: x.text }),
@@ -816,7 +816,7 @@ function wizard() {
   if (S.wizardStep !== 4 && !st.first_run) nav.append(h("button", { class: "link", type: "button", text: "Leave The Wizard", onclick: () => go("home") }));
   return h("section", { class: "wizard" },
     h("h2", { text: st.first_run ? "Welcome. Let's Set This Up." : "Setup Wizard" }),
-    h("p", { class: "lede", text: "Four short steps. Everything is made or downloaded into the app's own folder (" + st.folder + "); your disc image is only read." }),
+    h("p", { class: "lede", text: "Four short steps. Everything goes into the app's own folder (" + st.folder + "). Your disc image is only read." }),
     steps, panel, nav);
 }
 

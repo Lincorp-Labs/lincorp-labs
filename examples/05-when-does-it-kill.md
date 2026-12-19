@@ -3,7 +3,7 @@
 The engine finds the lowest percent a move kills at, with and without DI.
 
 Ask these in the app, with `python -m ssbm.app ask "..."` (or `melee.exe ask "..."`), or in Claude Code.
-Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.2, on the sim).
+Your own words work too. These are real answers, made by `python examples/capture.py` (version 0.2.3, on the sim).
 
 ## "what percent does jigglypuff's rest kill fox"
 
@@ -17,7 +17,7 @@ Jigglypuff's down special on Fox, who stands in the middle of Final Destination.
 The strongest hit (28%) lands from 2 units away (launching at about 41 degrees).
   No DI: KOs from 10% (off the side).
   Survival DI (stick up and toward the attacker): KOs from 26% (off the top).
-  (Percent is Fox's before the hit. A KO means the hit carries Fox into a blast zone while Fox drifts back toward the stage; jumps and up-B are not played out, so a hit that only sends off stage is not counted. Closer to a ledge or on a smaller stage the same hit KOs earlier.)
+  (Percent is Fox's before the hit. A KO means the hit carries Fox into a blast zone, even while drifting back toward the stage. Jumps and up-B are not played out, so a hit that only sends Fox off stage does not count. Near a ledge or on a smaller stage, the same hit KOs earlier.)
 ```
 
 Try next: what percent does jigglypuff's rest kill marth
@@ -34,7 +34,7 @@ Marth's forward smash on Fox, who stands in the middle of Final Destination. Run
 The strongest hit (20%) lands from 32 units away (launching at about 38 degrees); weaker hits of this move do 14%.
   No DI: KOs from 62% (off the side).
   Survival DI (stick up and toward the attacker): KOs from 100% (off the side).
-  (Percent is Fox's before the hit. A KO means the hit carries Fox into a blast zone while Fox drifts back toward the stage; jumps and up-B are not played out, so a hit that only sends off stage is not counted. Closer to a ledge or on a smaller stage the same hit KOs earlier.)
+  (Percent is Fox's before the hit. A KO means the hit carries Fox into a blast zone, even while drifting back toward the stage. Jumps and up-B are not played out, so a hit that only sends Fox off stage does not count. Near a ledge or on a smaller stage, the same hit KOs earlier.)
 ```
 
 Try next: when does marth's fsmash kill me (your own character, from Setup)
@@ -52,7 +52,7 @@ The strongest hit (18%) lands from 2 units away (short hop, pressed at once, lau
 At 90% it KOs Marth without DI, but Marth lives with survival DI.
   No DI: KOs from 80% (off the side).
   Survival DI (stick up and toward the attacker): KOs from 100% (off the side).
-  (Percent is Marth's before the hit. A KO means the hit carries Marth into a blast zone while Marth drifts back toward the stage; jumps and up-B are not played out, so a hit that only sends off stage is not counted. Closer to a ledge or on a smaller stage the same hit KOs earlier.)
+  (Percent is Marth's before the hit. A KO means the hit carries Marth into a blast zone, even while drifting back toward the stage. Jumps and up-B are not played out, so a hit that only sends Marth off stage does not count. Near a ledge or on a smaller stage, the same hit KOs earlier.)
 (4 s)
 ```
 

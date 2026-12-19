@@ -82,7 +82,7 @@ for code in sorted(frames, key=lambda c: -frames[c]):
               f"({frames[code] / 3600:.0f} minutes)")
 ```
 
-Output (took 1 s):
+Output (took 0 s):
 
 ```
 replay set 'ranked/MARTH_master-master': time in shield by character

@@ -36,28 +36,28 @@ MINUTES_PER_CHAR = {"sim": 1, "dolphin": 20}      # frame data, one engine (Dolp
 #                                                   by side on a busy 8-core desktop, 2026-12-04)
 DOLPHIN_PART_MINUTES = 8         # throws and special-move details of one character in Dolphin (the sim cannot yet)
 
-EXAMPLES = """Things you can type at the Ask prompt (your own words work; these are only examples):
-  how many frames is rest                         (frame data of a move; your own character when none is named)
-  how heavy is falcon                             (a character's attributes and move list)
-  what percent does rest kill fox                 (the engine finds the lowest percent that KOs, with and without DI)
+EXAMPLES = """Try typing these (your own words work too):
+  how many frames is rest                  (frame data)
+  how heavy is falcon                      (weight, fall speed, moves)
+  what percent does rest kill fox          (kill percent, with and without DI)
   when does marth's fsmash kill me
-  can i crouch under falcon's grab                (runs it in the engine)
+  can i crouch under falcon's grab         (runs in the engine)
   does marth's dtilt shield poke me
   how far does my bair reach on marth
-  does my bair beat marth's fair                  (both press on the same frame)
-  can i cc fox's dash attack and rest at 20%      (crouch cancel, then a punish)
-  can i rest fox's up smash out of shield         (out of shield punish)
-  is my bair safe on fox's shield                 (on-shield tables: Setup, Analysis packs)
-  can i shield drop rest after fox's uair on bf top plat   (platform shield drop, in the engine)
-  can i ledgehop bair fox's firefox on battlefield (edgeguards: which recoveries it reaches, when it kills)
-  how much galint does my ledgedash get           (the engine's best ledgedash on each stage)
-  how often do real puffs ledgedash well          (real ledgedashes from your replay sets)
-  what do puffs do out of shield vs fox           (real games, if you have loaded replays)
-  what is the state id for shield stun            (action states)
-  what do the notes say about crouch cancel       (the notes file)
-  is everything installed                         (setup check)
-"I", "my" and a move with no owner mean your own character (Setup changes it).
-The line "Reading this as: ..." shows how your question was understood. If it is wrong, rephrase or use the menus."""
+  does my bair beat marth's fair           (both press at once)
+  can i cc fox's dash attack and rest at 20%     (crouch cancel, then punish)
+  can i rest fox's up smash out of shield
+  is my bair safe on fox's shield          (needs the shield pack: Setup)
+  can i shield drop rest after fox's uair on bf top plat
+  can i ledgehop bair fox's firefox on battlefield   (edgeguards)
+  how much galint does my ledgedash get
+  how often do real puffs ledgedash well   (from replays)
+  what do puffs do out of shield vs fox    (from replays)
+  what is the state id for shield stun
+  what do the notes say about crouch cancel
+  is everything installed
+"I" and "my" mean your character (set in Setup).
+The first line of each answer shows how your question was read. If it is wrong, say it another way."""
 
 
 def out(text: str = "", **kw) -> None:
@@ -173,10 +173,10 @@ class App:
             c = parse_char(s) if s else cur
             if c:
                 self.set_main(c)
-                out(f"Your character is {L.char_name(c)}: \"I\", \"my\" and a move with no owner mean {L.char_name(c)}, "
-                    "and the menus ask only for the opponent. (Setup changes it.)")
+                out(f"Your character is {L.char_name(c)}. \"I\", \"my\" and moves with no character named mean "
+                    f"{L.char_name(c)}. Change it in Setup.")
                 return
-            out("  I did not recognise that. Characters: " + ", ".join(v[0] for v in L.CHARS.values()))
+            out("  I don't know that one. Characters: " + ", ".join(v[0] for v in L.CHARS.values()))
 
     # ---- state of this PC ------------------------------------------------------------------------------------------
     def refresh(self, wsl: bool = False) -> None:
@@ -221,7 +221,7 @@ class App:
                 del os.environ["SSBM_CODES"]
                 codes.DEFAULT = "ucf,green,vsync"
                 self.close()                         # engines kept from before were started without UCF
-                out(f"(UCF codes are now read from {Path(codes.REFERENCE).name}.)")
+                out(f"(Now using the UCF codes from {Path(codes.REFERENCE).name}.)")
             return
         if fallback:                                 # already searched the user's games and said so
             return
@@ -238,14 +238,13 @@ class App:
             except Exception:  # noqa: BLE001 - not an online game with UCF: try the next one
                 continue
             set_local("codes_replay", g.as_posix())
-            out(f"(UCF codes are read from your Slippi game {g.name}.)")
+            out(f"(Using the UCF codes from your Slippi game {g.name}.)")
             return
         codes.REFERENCE = old                    # none of them: not left pointing at the last game tried
         codes._cache.clear()
         os.environ["SSBM_CODES"] = codes.DEFAULT = "green,vsync"
-        out("(No Slippi online replay found to read the UCF codes from: the engine runs without UCF, which only "
-            "changes dashback and shield drop. To use UCF, play one Slippi online game or set codes_replay in "
-            "local.toml.)")
+        out("(No Slippi online replay found, so the engine runs without UCF. That only changes dashback and shield "
+            "drop. To get UCF, play one online game on Slippi, or set codes_replay in local.toml.)")
 
     def status_line(self) -> str:
         eng = {"sim": "sim (fast)", "dolphin": "Dolphin", "": "not set up"}[self.engine()]
@@ -261,17 +260,15 @@ class App:
             from ..mcp import tools as T
             name = need[5:]
             if name not in T.TOOLS:
-                return (f"This kind of question is answered by the '{name}' tool, which this copy of the app does not "
-                        "have yet. Nothing was run.")
+                return f"This question needs the '{name}' tool, which this copy of the app does not have. Nothing was run."
             if self.ready.get("gt"):
                 return "The game data is not set up yet. Choose Setup in the menu."
             if self.engine() != "sim":
-                return (f"The '{name}' tool needs the fast engine (the sim), which is not built on this PC; Dolphin "
-                        "alone is too slow for it. Nothing was run.")
+                return (f"The '{name}' tool needs the fast engine, which is not built yet (Setup builds it). Dolphin "
+                        "is too slow for it. Nothing was run.")
             return ""
         if need in ("gt", "frame_data", "engine", "replays") and self.ready.get("gt"):
-            return ("The game data is not set up yet (the disc image and the decomp are needed first). Choose Setup "
-                    "in the menu.")
+            return "The game data is not set up yet. Choose Setup in the menu."
         if need == "frame_data":
             c = a.get("char")
             if c and c not in self.live_chars():
@@ -279,16 +276,15 @@ class App:
         if need == "engine" and not self.engine():
             return "No engine is set up yet. Choose Setup in the menu: it downloads Dolphin (24 MB) for you."
         if need == "replays" and a.get("set") == "mine" and ("mine" not in self.sets or not config.me_code()):
-            return ("Your own games are not imported yet (or your connect code is not set). Choose Replays, Import my "
-                    "games: point it at your Slippi replay folder, or a folder or .zip of .slp files.")
+            return ("Your own games are not imported yet, or your connect code is not set. Choose Replays, then "
+                    "Import My Games.")
         if need == "replays" and not self.sets:
-            return ("No replays are loaded yet. Setup can download real ranked games of your character; or put your "
-                    f"own .slp files in a folder data/replays/<name> inside {config.REPO} and choose Setup, Build a "
-                    "replay set.")
+            return ("No replays are loaded yet. Setup can download ranked games of your character. Or put .slp files "
+                    f"in a folder data/replays/<name> inside {config.REPO}, then choose Setup, Build A Replay Set.")
         if need == "shield" and not any((config.DATA / "analysis" / "shield").glob("advantage-*.json")):
-            return ("On-shield questions without a named punish are answered from measured tables that are not built "
-                    "on this PC yet: Setup, Analysis packs, On-shield tables (about 20 minutes in the fast engine). "
-                    "Or ask with the punish, which runs in the engine now: \"can i shield grab fox's up smash\".")
+            return ("This needs the on-shield tables, which are not built yet. Build them in Setup, Analysis Packs "
+                    "(about 20 minutes in the fast engine). Or name a punish to run it in the engine now: "
+                    "\"can i shield grab fox's up smash\".")
         if need == "replays" and a.get("set") not in self.sets:
             return f"There is no replay set called {a.get('set')!r}. Loaded: {', '.join(self.sets)}."
         return ""
@@ -317,18 +313,18 @@ class App:
         if not missing:
             return res
         if not self.engine():
-            out(f"(The 'best' and 'frames lost to' columns need the engine's best ledgedash on {', '.join(missing)}, "
-                "measured once on this PC: choose Setup to set the engine up, then ask again.)")
+            out(f"(The 'best' and 'frames lost to' columns need the engine's best ledgedash on {', '.join(missing)}. "
+                "Set up the engine in Setup, then ask again.)")
             return res
         mins = max(1, -(-len(missing) // 4)) * (1 if self.engine() == "sim" else 3)
-        out(f"(The engine's best ledgedash on {', '.join(missing)} is not measured on this PC yet; "
-            f"without it the 'best' and 'frames lost to' columns stay empty.)")
+        out(f"(The engine's best ledgedash on {', '.join(missing)} is not measured yet. "
+            f"Until it is, the 'best' and 'frames lost to' columns stay empty.)")
         if not yes(f"Measure it now? About {mins} minute{'s' if mins > 1 else ''}, once", True):
             return res
         try:
             return T.call(tool, {**targs, "refs": True})
         except Exception as e:  # noqa: BLE001
-            out(f"(Measuring did not work: {type(e).__name__}: {e}; showing the table without it.)")
+            out(f"(Measuring failed: {type(e).__name__}: {e}. Here is the table without it.)")
             return res
 
     def ledgedash_missing(self, char: str) -> list[str]:
@@ -352,7 +348,7 @@ class App:
             return False
         todo = self.ledgedash_missing(char)
         if not todo:
-            out(f"The ledgedash reference tables for {name} are measured on all six legal stages.")
+            out(f"{name}'s ledgedash tables are done for all six legal stages.")
             return True
         from concurrent.futures import ThreadPoolExecutor
         from ..mcp import tools as T
@@ -366,9 +362,9 @@ class App:
                                                             todo)), 1):
                     out(f"  {n}/{len(todo)}  {s}: {r.get('galint')} intangible frames at best")
         except Exception as e:  # noqa: BLE001
-            out(f"Measuring did not work: {type(e).__name__}: {e}")
+            out(f"Measuring failed: {type(e).__name__}: {e}")
             return False
-        out("Done. Ledgedash reviews now fill their 'best' and 'frames lost to' columns.")
+        out("Done. Ledgedash reviews now fill the 'best' and 'frames lost to' columns.")
         return True
 
     def choose_codes_replay(self, path: str | None = None) -> bool:
@@ -380,11 +376,11 @@ class App:
             return False
         cur = Path(codes.REFERENCE)
         if cur.is_file() and "ucf" in codes.DEFAULT:
-            out(f"UCF codes are read from {cur.name}.")
+            out(f"Using the UCF codes from {cur.name}.")
         else:
-            out("The engine runs without UCF, which only changes dashback and shield drop: no Slippi online replay "
-                "is named to read the codes from.")
-        s = (path or ask("A Slippi online replay of yours (.slp) to read the UCF codes from", kind="slp")).strip().strip('"')
+            out("The engine runs without UCF, because no Slippi online replay is set to read them from. That only "
+                "changes dashback and shield drop.")
+        s = (path or ask("One of your Slippi online replays (.slp), to read the UCF codes from", kind="slp")).strip().strip('"')
         if not s:
             out("Nothing changed.")
             return False
@@ -400,15 +396,15 @@ class App:
         except Exception as e:  # noqa: BLE001 - not an online game with UCF on
             codes.REFERENCE = old
             codes._cache.clear()
-            out(f"That replay does not carry the UCF codes ({type(e).__name__}: {e}). Use a game played online on "
-                "Slippi with UCF on. Nothing changed.")
+            out(f"That replay has no UCF codes ({type(e).__name__}: {e}). Use an online Slippi game played with UCF. "
+                "Nothing changed.")
             return False
         set_local("codes_replay", p.as_posix())
         if os.environ.get("SSBM_CODES") == "green,vsync":      # what ensure_codes set while no replay was known
             del os.environ["SSBM_CODES"]
             codes.DEFAULT = "ucf,green,vsync"
         self.close()                             # engines kept from before were started without these codes
-        out(f"UCF codes are now read from {p.name}. Engine scenes started from now on use them.")
+        out(f"Now using the UCF codes from {p.name}. New engine scenes use them.")
         return True
 
     def measure_minutes(self, n: int, part: str = "all") -> int:
@@ -431,8 +427,8 @@ class App:
         names = ", ".join(L.char_name(c) for c in chars) if len(chars) <= 6 else f"{len(chars)} characters"
         dolphin = ["--workers", str(DOLPHIN_WORKERS)]
         if self.engine() != "sim":
-            out(f"Measuring {names} in Dolphin (about {minutes(self.measure_minutes(len(chars)))} in all). "
-                "The engine window stays hidden; a character that is done stays done if you stop.")
+            out(f"Measuring {names} in Dolphin (about {minutes(self.measure_minutes(len(chars)))}). "
+                "The engine window stays hidden. If you stop, finished characters are kept.")
             rc = run_module("ssbm.gt.live", "--only", only, "--sections", "moves,landing,throws,ledge", *dolphin)
             return (rc or run_module("ssbm.gt.live_specials", "--only", only, *dolphin)) == 0
         rc = 0
@@ -443,11 +439,11 @@ class App:
                             "--workers", str(SIM_WORKERS))
         if part != "quick":
             if self.ready.get("dolphin"):
-                out("(Throws and the special moves' details are measured in Dolphin, which is not set up here.)")
+                out("(Throws and special-move details need Dolphin, which is not set up here.)")
                 return rc == 0
-            out(f"Measuring {names} in Dolphin: throws and the special moves' details, which the fast engine cannot "
-                f"measure yet (about {minutes(self.measure_minutes(len(chars), 'slow'))}; the window stays hidden; a "
-                "character that is done stays done if you stop).")
+            out(f"Measuring {names} in Dolphin: throws and special-move details, which the fast engine can't do yet "
+                f"(about {minutes(self.measure_minutes(len(chars), 'slow'))}). The window stays hidden. If you stop, "
+                "finished characters are kept.")
             env = {"SSBM_ENGINE": "dolphin"}
             rc = rc or run_module("ssbm.gt.live", "--only", only, "--sections", "throws", *dolphin, env=env)
             rc = rc or run_module("ssbm.gt.live_specials", "--only", only, *dolphin, env=env)
@@ -466,8 +462,8 @@ class App:
             core = [c for c in core if state[c] == "none"]
             whole = "the quick part"
             if not todo_all:
-                out("Frame data is measured for all 26 characters as far as the fast engine goes; throws and "
-                    "special-move details need the Dolphin engine (Setup, Game data and engine).")
+                out("All 26 characters are measured as far as the fast engine goes. Throws and special-move details "
+                    "need Dolphin (Setup, Game Data And Engine).")
                 return
         if not todo_all:
             out("Frame data is measured for all 26 characters.")
@@ -477,28 +473,28 @@ class App:
             return
         out()
         n_full = sum(v == "full" for v in state.values())
-        out(f"Frame data is measured from your own disc image, once per character ({n_full} of {len(L.CHARS)} complete"
-            + (f", {sum(v == 'quick' for v in state.values())} more without throws and special-move details" if sim else "")
-            + ").")
+        out(f"Frame data is measured from your disc image, once per character. Done: {n_full} of {len(L.CHARS)}"
+            + (f"; {sum(v == 'quick' for v in state.values())} more lack only throws and special-move details" if sim else "")
+            + ".")
         opts = []
         if sim and todo_quick:
-            opts.append((f"All {len(todo_quick)} that have none, the quick part: moves, landing lag, ledge options (about "
+            opts.append((f"All {len(todo_quick)} with none, quick part only: moves, landing lag, ledge options (about "
                          f"{minutes(self.measure_minutes(len(todo_quick), 'quick'))})", (todo_quick, "quick")))
         if core:
             opts.append((f"{', '.join(L.char_name(c) for c in core)}, {whole} (about "
                          f"{minutes(self.measure_minutes(len(core)))})", (core, "all")))
         if whole == "complete":                   # else the same as the quick part above
-            opts.append((f"All {len(todo_all)} that are not complete (about "
-                         f"{minutes(self.measure_minutes(len(todo_all)))}; it can run while you do something else)",
+            opts.append((f"All {len(todo_all)} not yet complete (about "
+                         f"{minutes(self.measure_minutes(len(todo_all)))}; you can do other things meanwhile)",
                          (todo_all, "all")))
         opts.append((f"Characters I name, {whole}", ("pick", "all")))
-        pick = C.current.get().choose(None, opts, once=True, back="Later (a character is also measured the first time "
-                                      "you ask about it)" if first_run else "Back")
+        pick = C.current.get().choose(None, opts, once=True, back="Later (each character is measured when you first "
+                                      "ask about it)" if first_run else "Back")
         if pick is None:
             return
         chars, part = pick
         if chars == "pick":
-            s = ask("Which characters (names separated by commas)")
+            s = ask("Which characters? (separate names with commas)")
             chars = [c for c in (parse_char(x) for x in s.split(",")) if c]
         if sim and part == "all":                 # the quick part only where it is missing
             quick = [c for c in chars if state.get(c) == "none"]
@@ -528,7 +524,7 @@ class App:
         why = self.blocked(intent, a)
         if why.startswith("FRAME_DATA:"):
             c = why.split(":")[1]
-            out(f"There is no frame data for {L.char_name(c)} on this PC yet. It is measured from your own disc image.")
+            out(f"No frame data for {L.char_name(c)} yet. It is measured from your own disc image.")
             if not yes("Measure it now?", True) or not self.measure([c]):
                 return
         elif why:
@@ -539,7 +535,7 @@ class App:
         if tool == "engine_scene" and not T._SCENES:
             out("(Starting the engine; the first scene takes a little longer.)")
         if intent == "scene_kill" and self.engine() == "dolphin":
-            out("(A KO search is 30 to 50 short engine runs: a minute or two in Dolphin.)")
+            out("(A KO search is 30 to 50 short engine runs, so a minute or two in Dolphin.)")
         try:
             res = I.RUNNERS[intent](T.call, a, args, tools=T) if intent in I.RUNNERS else None
             if res is None:
@@ -553,7 +549,7 @@ class App:
             if tool == "engine_scene":
                 release_placed(T)                # Dolphin keeps every placed state in memory otherwise
         except FileNotFoundError as e:
-            out(f"Some data this needs is not on this PC yet: {e}")
+            out(f"Some data this needs is missing: {e}")
             return
         except Exception as e:  # noqa: BLE001 - shown in words; the app keeps running
             out(f"That did not work: {type(e).__name__}: {e}")
@@ -568,8 +564,8 @@ class App:
             opps = list(dict.fromkeys(e.value for e in ents if e.kind == "CHAR" and e.value != self.main))
             if len(opps) == 1:
                 if not self.matchup_sheet(opps[0], show_only=True):
-                    out(f"(What the engine can measure about {L.char_name(self.main)} against {L.char_name(opps[0])} is "
-                        "in the main menu: Matchup sheet.)")
+                    out(f"(For engine numbers on {L.char_name(self.main)} against {L.char_name(opps[0])}, see Matchup "
+                        "Sheet in the main menu.)")
 
     def ask_question(self, q: str) -> None:
         r = nlu.route(q, self.sets)
@@ -580,7 +576,7 @@ class App:
             slot = next(s for s in I.INTENTS[r.intent].slots if s.name == name)
             v = self.prompt_slot(slot, args)
             if v is None:
-                out("Left that question; nothing was run.")
+                out("Skipped; nothing was run.")
                 return
             args[name] = v
         self.answer(r.intent, args, q)
@@ -615,7 +611,7 @@ class App:
                 v = s
             if v is not None:
                 return v
-            out("  I did not recognise that. " + ("Characters: " + ", ".join(v[0] for v in L.CHARS.values()) if slot.kind == "CHAR"
+            out("  I don't know that one. " + ("Characters: " + ", ".join(v[0] for v in L.CHARS.values()) if slot.kind == "CHAR"
                                                  else "Moves: " + ", ".join(L.MOVES) if slot.kind == "MOVE" else "Try again."))
         return None
 
@@ -696,7 +692,7 @@ class App:
 
     def ask_loop(self) -> None:
         out()
-        out("Ask in your own words. An empty line goes back to the menu; 'examples' shows some.")
+        out("Ask in your own words. Type 'examples' for ideas. An empty line goes back to the menu.")
         while True:
             q = ask("\nAsk")
             if not q:
@@ -711,7 +707,7 @@ class App:
         p1 = parse_char(ask("Left character (faces right)", "Fox"))
         p2 = parse_char(ask("Right character (faces left)", "Marth"))
         if not p1 or not p2:
-            out("I did not recognise a character. Cancelled.")
+            out("I don't know that character. Cancelled.")
             return
         dist = parse_num(ask("Distance between them in units", "12")) or 12
         pct1 = parse_num(ask(f"{L.char_name(p1)}'s percent", "0")) or 0
@@ -728,7 +724,7 @@ class App:
                 acts.append(("standing", mv, delay))
             else:
                 if s.lower() not in ("nothing", ""):
-                    out(f"  ({s!r} is not a move the scenes can press; {who} does nothing.)")
+                    out(f"  ({s!r} is not a move scenes can use, so {who} does nothing.)")
                 acts.append(("standing", None, 0))
         self.free_scene_run(p1, p2, dist, pct1, pct2, acts)
 
@@ -755,7 +751,7 @@ class App:
         if opp is None:
             opp = parse_char(ask("Against which character?"))
         if not opp or opp == self.main:
-            out("I did not recognise an opponent. Cancelled.")
+            out("I don't know that opponent. Cancelled.")
             return False
         f = config.DATA / "app" / "matchup" / f"{self.main}_{opp}.json"
         try:
@@ -771,8 +767,8 @@ class App:
                 out("No engine is set up yet. Choose Setup in the menu.")
                 return False
             per = 0.1 if self.engine() == "sim" else 2.0
-            out(f"Measuring {L.char_name(self.main)} against {L.char_name(opp)}: {len(todo)} short searches in the engine, "
-                f"about {max(1, round(len(todo) * per))} minutes. Each line is kept, so this is done once.")
+            out(f"Measuring {L.char_name(self.main)} against {L.char_name(opp)}: {len(todo)} short engine searches, "
+                f"about {max(1, round(len(todo) * per))} minutes. Results are saved, so this only runs once.")
             for n, (sec, key, a) in enumerate(todo, 1):
                 C.current.get().progress(n - 1, len(todo), key)
                 try:
@@ -808,7 +804,7 @@ class App:
         keys = list(P.METRICS)
         for n, k in enumerate(keys, 1):
             out(f"  {n}. {P.METRICS[k]['label']}: {P.METRICS[k]['what']}")
-        got = [keys[int(x) - 1] for x in re.findall(r"\d+", ask("Pick two numbers (e.g. 1 2)")) if 0 < int(x) <= len(keys)][:2]
+        got = [keys[int(x) - 1] for x in re.findall(r"\d+", ask("Pick two numbers (like 1 2)")) if 0 < int(x) <= len(keys)][:2]
         if len(got) == 2:
             set_local("progress_focus", got)
             out("Focus set: " + " and ".join(P.METRICS[k]["label"] for k in got) + ".")
@@ -823,12 +819,12 @@ class App:
         out()
         out(f"This PC (files in {config.REPO}):")
         rows = [
-            ("Game data from your disc image", not r["gt"], "needed by everything; Setup does it from your ISO"),
+            ("Game data from your disc image", not r["gt"], "everything needs it; Setup reads it from your disc image"),
             ("Dolphin engine (the real game)", not r["dolphin"], "Setup downloads it (24 MB)"),
             ("Sim engine (fast, optional)", not r["sim"] or self.engine() == "sim",
-             "Setup builds it on this PC (78 MB download, about 5 minutes); Dolphin answers the same, more slowly"),
-            ("Frame data", bool(self.live_chars()), "measured per character in the engine, on request"),
-            ("Replays (optional)", bool(self.sets), "your own .slp files, if you want replay questions"),
+             "Setup builds it (78 MB download, about 5 minutes); Dolphin gives the same answers, slower"),
+            ("Frame data", bool(self.live_chars()), "measured per character, when you ask"),
+            ("Replays (optional)", bool(self.sets), "your own .slp files, for replay questions"),
         ]
         out(say.table([[name, "ready" if ok else "not yet", "" if ok else hint] for name, ok, hint in rows]))
         if self.live_chars():
@@ -867,7 +863,7 @@ class App:
         if not cur or not Path(cur).is_file():
             out("The app needs your own Melee disc image (NTSC 1.02, a .iso, .gcm or .ciso file). It is only read, "
                 "never changed.")
-            s = ask("Path to the disc image (you can drag the file into this window)", kind="iso").strip('"')
+            s = ask("Path to the disc image (or drag the file into this window)", kind="iso").strip('"')
             if not s:
                 out("No path given; setup stopped.")
                 return False
@@ -879,10 +875,11 @@ class App:
                 set_local("iso_path", Path(s).as_posix())
                 iso = None
         fast = self.can_build_sim()
-        out("Setting up: the decompilation's names (5 MB download), game data from your disc, and the Dolphin engine "
-            "(24 MB download)" + (", then the fast engine, built on this PC (a portable compiler, 78 MB, and the "
-                                  "engine's source, 3 MB; about 550 MB on disk). About 10 minutes in all, most of it "
-                                  "the build." if fast else ". This takes a few minutes."))
+        out("Setting up. It downloads the game's code names (5 MB, from the decompilation) and the Dolphin engine "
+            "(24 MB), and reads game data from your disc." + (
+                " Then it builds the fast engine on this PC: a portable compiler (78 MB) and the engine's code (3 MB), "
+                "about 550 MB on disk. About 10 minutes in all, mostly the build." if fast else
+                " This takes a few minutes."))
         if C.current.get().pipe:             # no terminal: the doctor prints and starts children, so it is one itself
             run_module("ssbm.doctor", "setup", *(["--iso", iso] if iso else []), "--dolphin",
                        *(["--sim"] if fast else []), stop_at=REPORT_HEAD)
@@ -894,7 +891,7 @@ class App:
                     doctor.setup(iso, dolphin=True)
         self.refresh()
         ok = not self.ready["gt"]
-        out("\nThe game data is ready." if ok else "\nSetup is not complete yet; see the lines above.")
+        out("\nThe game data is ready." if ok else "\nSetup did not finish; see the lines above.")
         return ok
 
     def packs_menu(self) -> None:
@@ -912,7 +909,7 @@ class App:
             st = P.steps(name, code, which)
             more = "" if st else ", already built"
             if name == "similar" and not st and not P.similar_steps(code) and not self.sets:
-                more = ", needs a replay set first (Setup: download ranked games)"
+                more = ", needs a replay set first (Setup, Download Ranked Games)"
             note = P.similar_note(code) if name == "similar" else ""
             opts.append((f"{label}: " + (f"not for {L.char_name(code)} yet ({note})" if note else
                                          (f"{len(st)} steps, about {P.minutes(st)} min" if st else "done") + more),
@@ -924,8 +921,8 @@ class App:
         if not st:
             out("Nothing to do for that pack.")
             return
-        if not yes(f"Run {len(st)} steps now (about {P.minutes(st)} minutes; engine windows stay hidden; a step that is "
-                   "done stays done if you stop)?", True):
+        if not yes(f"About {P.minutes(st)} minutes. Engine windows stay hidden, and finished steps are kept if you "
+                   f"stop. Run the {len(st)} steps now?", True):
             return
         P.run(st, run_module, say=out)
         self.refresh()
@@ -939,28 +936,28 @@ class App:
             out("This copy of the app has no replay downloader.")
             return
         if self.ready.get("gt"):
-            out("Set up the game data first (Setup, second entry): the replays are decoded with it.")
+            out("Set up the game data first (Setup, Game Data And Engine). Replays are decoded with it.")
             return
         code = self.main or MAIN_DEFAULT
         char, ranks = ranked.FOLDER[code], "master-master"
         name = ranked.set_name(char, ranks)
         out()
-        out(f"Real ranked games with {L.char_name(code)} between master-rank players, from the public dataset "
+        out(f"Ranked games of {L.char_name(code)} between master-rank players, from the public dataset "
             f"{ranked.REPO_ID} (anonymized, MIT licence). They answer questions like \"what do puffs do out of shield "
-            "vs fox\". About 1 MB to download and 4.4 MB on disk per game; rarely played opponents have few games.")
+            "vs fox\". Each game is about 1 MB to download and 4.4 MB on disk. Rare opponents have few games.")
         sizes = [("300 games", 300, [1]), ("1000 games", 1000, [1]), ("The whole first archive (hash-checked)", 0, [1])]
         try:
             plans = [ranked.plan(char, ranks, arch, mx, probe=(n == 0)) for n, (_, mx, arch) in enumerate(sizes)]
         except Exception as e:  # noqa: BLE001 - no connection, or the dataset moved
-            out(f"The dataset's file list could not be read ({type(e).__name__}: {e}). Nothing was downloaded.")
+            out(f"Could not read the dataset's file list ({type(e).__name__}: {e}). Nothing was downloaded.")
             return
         todo = [(size, p) for size, p in zip(sizes, plans) if p["archives"]]     # a size that is here already is not offered
         if not todo:
             out(f"The first archive of {name} is already on this PC.")
         else:
             if len(todo) < len(sizes):
-                out("Some of these games are here already. A larger download reads the archive again from its start "
-                    "and keeps the games you have.")
+                out("You have some of these games already. A bigger download starts the archive over and keeps the "
+                    "games you have.")
             bps = plans[0]["download_bytes"] / plans[0]["seconds"] if plans[0].get("seconds") else None
             opts = []
             for size, p in todo:
@@ -974,7 +971,7 @@ class App:
             try:
                 res = ranked.fetch(char, ranks, arch, mx, say=lambda *a, **k: out(*a, **k))
             except Exception as e:  # noqa: BLE001
-                out(f"The download did not finish ({type(e).__name__}: {e}). Choose this entry again to retry.")
+                out(f"The download stopped ({type(e).__name__}: {e}). Choose this again to retry.")
                 return
             out(f"{res['games']} games downloaded.")
         out("Decoding the games (a few seconds per hundred) ...")
@@ -988,13 +985,13 @@ class App:
         cache built, your connect code found (the most frequent one; you confirm it) and saved as me_code."""
         from . import mygames as G
         if self.ready.get("gt"):
-            out("Set up the game data first (Setup, second entry): the replays are decoded with it.")
+            out("Set up the game data first (Setup, Game Data And Engine). Replays are decoded with it.")
             return False
         slip = config._slippi_dir()
-        out("Your own games make \"my ...\" questions possible: what you do out of shield, your Rests, your ledgedashes, "
-            "next to master players of your character. They are read on this PC only.")
-        s = path or ask("Your Slippi replay folder, another folder of .slp files, or a .zip of them (you can drag it "
-                        "into this window)", str(slip) if slip.exists() else None, kind="replays")
+        out("Your own games let you ask \"my ...\" questions: what you do out of shield, your Rests, your ledgedashes, "
+            "next to master players. They are read on this PC only.")
+        s = path or ask("Your Slippi replay folder, any folder of .slp files, or a .zip of them (or drag it into this "
+                        "window)", str(slip) if slip.exists() else None, kind="replays")
         s = (s or "").strip().strip('"')
         if not s:
             out("Nothing imported.")
@@ -1022,8 +1019,8 @@ class App:
         run_module("ssbm.replay.corpus", "build", "--sets", G.SET)
         cs = G.codes()
         if not cs:
-            out("None of these games carries a connect code (games played offline or on console have none), so your "
-                "port cannot be found. Add me_code = \"ABCD#123\" to local.toml by hand if you know which you are.")
+            out("None of these games has a connect code (offline and console games have none), so the app can't tell "
+                "which player is you. If you know your code, add me_code = \"ABCD#123\" to local.toml.")
             self.refresh()
             return False
         top = cs[0]
@@ -1034,23 +1031,23 @@ class App:
         if code is None:
             for n, c in enumerate(cs[1:6], 1):
                 out(f"  {n}  {c['code']}: {c['games']} games ({G.mains_line(c)})")
-            v = ask("Your number from the list, or type your code (like ABCD#123)")
+            v = ask("Pick a number from the list, or type your code (like ABCD#123)")
             code = cs[int(v)]["code"] if v.isdigit() and 1 <= int(v) < len(cs[:6]) else (v.upper() if "#" in v else None)
             if not code:
-                out("No code chosen; the games are imported, but \"my\" questions need your code (choose this again).")
+                out("No code chosen. Your games are imported, but \"my\" questions need your code. Choose this again "
+                    "to set it.")
                 self.refresh()
                 return False
         set_local("me_code", code)
         self.refresh()
         per = G.summary(code)
-        out("Your games are in: " + (", ".join(f"{L.char_name(c)} {n}" for c, n in per.items()) or "no singles games")
-            + " (singles games). Ask about them in plain English, for example:")
+        out("Your singles games: " + (", ".join(f"{L.char_name(c)} {n}" for c, n in per.items()) or "none")
+            + ". Ask about them in your own words, like:")
         out("  what do i do out of shield in my games\n  how often does my rest hit in my games\n"
             "  how are my ledgedashes in my games\n  what do i do on the ledge in my games")
         me = self.main or (next(iter(per)) if per else MAIN_DEFAULT)
         if not I.reference_set(me, self.sets):
-            out(f"(To see master {L.char_name(me)} players next to you, Setup: download real ranked games of "
-                f"{L.char_name(me)}.)")
+            out(f"(To compare with master {L.char_name(me)} players, choose Setup, Download Ranked Games.)")
         return True
 
     def sets_count(self):
@@ -1070,16 +1067,15 @@ class App:
             out("The fast engine is already built on this PC.")
             return
         if not self.can_build_sim():
-            out("This copy of the app cannot build the fast engine by itself; it runs everything in Dolphin, which "
-                "gives the same answers more slowly.")
+            out("This copy of the app can't build the fast engine. It uses Dolphin, which gives the same answers, "
+                "slower.")
             return
         if self.ready.get("gt"):
-            out("Set up the game data first (Setup, second entry).")
+            out("Set up the game data first (Setup, Game Data And Engine).")
             return
-        out("The fast engine (melee-sim-light) runs the game's own logic without an emulator: answers come in "
-            "seconds and frame data for all characters takes minutes. Building it downloads a portable compiler "
-            "(78 MB) and the engine's source (3 MB), takes about 5 minutes and 550 MB of disk. Nothing is installed "
-            "outside this folder.")
+        out("The fast engine (melee-sim-light) runs the game's own logic without an emulator. Answers take seconds. "
+            "Building it downloads a portable compiler (78 MB) and the engine's code (3 MB). It takes about 5 minutes "
+            "and 550 MB of disk. Nothing is installed outside this folder.")
         if yes("Build it now?"):
             if C.current.get().pipe:
                 run_module("ssbm.doctor", "setup", "--sim", stop_at=REPORT_HEAD)
@@ -1092,8 +1088,8 @@ class App:
     def build_set(self) -> None:
         folder = config.DATA / "replays"
         names = sorted(p.name for p in folder.iterdir() if p.is_dir()) if folder.exists() else []
-        out(f"Replay folders in {folder}: {', '.join(names) or 'none yet'}. Put your .slp files in a folder "
-            "there (any name) first.")
+        out(f"Replay folders in {folder}: {', '.join(names) or 'none yet'}. First put your .slp files in a folder "
+            "there (any name).")
         s = ask("Folder name to build (or 'mine' for your Slippi Launcher games)")
         if s:
             run_module("ssbm.replay.corpus", "build", "--sets", s)
@@ -1133,12 +1129,11 @@ def run() -> int:
                         if st and yes(f"\nBuild the on-shield tables for {L.char_name(me)} against every character now "
                                       f"(both directions, about {P.minutes(st)} minutes)?", False):
                             P.run(st, run_module, say=out)
-                    if yes("\nDo you have your own Slippi replays? Import them now (for questions about your own "
-                           "games)?", False):
+                    if yes("\nImport your own Slippi replays now, for questions about your games?", False):
                         app.import_my_games()
-                    out("\nMore in Setup when you want it: real ranked games for the replay questions, the analysis "
-                        "packs (on-shield tables, edgeguard libraries; each shows its time first), and your own "
-                        "replay folders.")
+                    out("\nMore in Setup when you want it: ranked games for replay questions, analysis packs "
+                        "(on-shield tables, edgeguard libraries) and your own replay folders. Each shows its time "
+                        "first.")
         app.main_menu()
     except KeyboardInterrupt:
         out()

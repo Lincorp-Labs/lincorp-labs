@@ -1,7 +1,6 @@
 # Findings: Engine Facts And Caveats
 
-Checked Melee facts. Tags: "decomp" is the game's code, "engine" a game run (sim unless it says Dolphin), "replays"
-real games.
+Tags: "decomp" is the game's code, "engine" a game run (sim unless it says Dolphin), "replays" real games.
 
 ## How To Read A Number
 
@@ -19,11 +18,10 @@ real games.
 - Shield drop through a platform needs the stick between y -0.66 and -0.70. At -0.70 or lower it spot dodges.
   (decomp `ftCo_Pass.c`, engine)
 - After powershielding a hit (not a projectile), release shield, then press a special one frame later: it comes out
-  on the release's first frame. Pressing both together gives nothing; after a normal
-  shield, down and B spot dodges. (decomp, engine on Dolphin)
-- Jump or up special after letting go of shield is a shield release.
-  Shield, B and up together is a jump, with up special a frame later. Stick snapped down spot dodges; eased down,
-  it shield drops. (engine)
+  on the release's first frame. Pressing both together gives nothing; after a normal shield, down and B spot dodges.
+  (decomp, engine on Dolphin)
+- Jump or up special after letting go of shield is a shield release. Shield, B and up together is a jump, with up
+  special a frame later. Stick snapped down spot dodges; eased down, it shield drops. (engine)
 - Yoshi cannot jump out of shield. (engine)
 - Multi-hit moves can catch a shield jumping between hits (Jigglypuff's down air hits every 3 frames). (engine on
   Dolphin)
@@ -46,12 +44,7 @@ real games.
 - Whether a fighter can act is found by trying an action, never from a status bit. (`ssbm/gt/live_extra.py`)
 - Trust measured frame data over scripts: many states run twice on frame one. (`ssbm/gt/entry.py`)
 - The stick is clamped to radius 80 and divided by 80. Use `ssbm.engine.pad.stick(x, y)`. (`ssbm/engine/pad.py`)
-- A result resting on one random draw is one sample: try several seeds. ([SIM.md](SIM.md))
-- The sim has no picture, human controller or replay re-simulation, only six stages, and Pokemon Stadium frozen.
-  Dolphin cannot load its savestates. ([SIM.md](SIM.md))
-- The sim skips dynamic bones (Fox's tail), so hurt capsules can be several units off. Confirm close hits with
-  `backend: "dolphin"`.
-- `python -m ssbm.sim check` must pass after any change to workers, hooks or layouts.
+- The sim's limits, random draws and hurt box offsets are in [SIM.md](SIM.md).
 - Reading memory the sim does not map raises an error, never a wrong number. (`ssbm/sim/memory.py`)
 
 ## Replay Caveats
