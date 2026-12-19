@@ -1,0 +1,11 @@
+name: Idea or question
+description: A tool, a kind of question for the app, or something the docs do not explain
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The Idea Or Question
+      description: For a new kind of question, write two or three ways a player would ask it.
+    validations:
+      required: true

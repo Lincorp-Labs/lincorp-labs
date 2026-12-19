@@ -130,7 +130,7 @@ def got_hit(rows: list[dict], who: str, start: int = 0) -> list[int]:
 def hit_groups(frames: list[int], gap: int = 15) -> list[int]:
     """First frame of each separate hit: multi-hit moves (up smash, down smash, Sheik's throws land two percent rises)
     count once. Use it before calling the second rise a 'follow-up'."""
-    out = []
+    out, prev = [], 0
     for f in frames:
         if not out or f - prev > gap:
             out.append(f)

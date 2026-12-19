@@ -1,0 +1,33 @@
+name: Bug report
+description: Something gives a wrong answer, crashes, or will not set up
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please leave out replay files, connect codes, local paths and anything else personal. Never attach game files.
+  - type: textarea
+    id: what
+    attributes:
+      label: What Happened
+      description: The exact command, question or tool call (as JSON if it was an MCP tool), and what came back.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What You Expected
+      description: For an engine number you doubt, say where the other number comes from (a frame data site, a replay, your own testing).
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Doctor Output
+      description: The output of `python -m ssbm.doctor` (or the app's Setup page).
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release or commit, and whether you run melee.exe or from source.

@@ -31,7 +31,9 @@ In text meant for users: plain sentences, title case headings and labels, no em 
 
 ## Checks Before A Pull Request
 
-Run what your change touches. Each check skips what your setup cannot run and says why.
+Run what your change touches. Each check skips what your setup cannot run and says why. GitHub runs the checks that
+need no disc image on every push and pull request (`.github/workflows/ci.yml`: lint, `python scripts/ci/imports.py`,
+the router sets and the GUI smoke).
 
 | You changed | Run |
 | --- | --- |
@@ -39,6 +41,7 @@ Run what your change touches. Each check skips what your setup cannot run and sa
 | Engine workers, hooks (comments in the C files included), struct layouts | `python -m ssbm.sim check` (and `--native` for the Windows build) |
 | The app's seeds, lexicon or routing rules | `python -m ssbm.app eval --set dev` and `--set puff-dev` |
 | The GUI or the app's menus | `python scripts/app/gui_smoke.py` |
+| The scenario studio | `python scripts/studio_smoke.py --engine` and `python scripts/studio_exact_smoke.py --replay PATH.slp` (Playwright) |
 | The one-file build or what goes into it | `python scripts/app/build.py --check` |
 
 Two rules about the routing sets: tune on `dev` and `puff-dev` only. `test` and `puff-test` are held out, so report

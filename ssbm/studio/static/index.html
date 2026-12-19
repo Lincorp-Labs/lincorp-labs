@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melee Scenario Studio</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">Scenario Studio <span class="sub">SSBM 1.02</span></div>
+  <input id="sc-name" class="name" spellcheck="false" title="Scenario name">
+  <div class="group">
+    <button id="btn-new" title="New scenario">New</button>
+    <select id="sel-open" title="Open a saved scenario"><option value="">Open…</option></select>
+    <button id="btn-save" class="primary" title="Save (Ctrl+S)">Save</button>
+    <button id="btn-export" title="Download JSON">Export</button>
+    <label class="btn" title="Load a JSON file">Import<input id="file-import" type="file" accept=".json" hidden></label>
+  </div>
+  <div class="group right">
+    <label class="inline small" title="Draw the engine's live hurtboxes and hitboxes"><input id="chk-boxes" type="checkbox" checked> boxes</label>
+    <span id="engine-pill" class="pill off" title="Engine connection">engine: checking…</span>
+    <button id="btn-capture" disabled title="Copy the live game state into this scenario">Capture</button>
+    <button id="btn-apply" title="Boot the real game with this scenario and freeze it">To engine</button>
+    <span id="eng-ctl" class="group" hidden>
+      <button id="eng-reset" title="Back to the applied scenario">⏮</button>
+      <button id="eng-play" title="Play / pause the engine">▶</button>
+      <button id="eng-step1" title="Advance one frame">+1</button>
+      <button id="eng-step10" title="Advance ten frames">+10</button>
+    </span>
+    <button id="btn-analyze" data-feature="analyze" class="primary" title="Ground-truth facts for this moment">Analyze</button>
+  </div>
+</header>
+
+<main>
+  <aside id="left">
+    <section>
+      <h3>Stage</h3>
+      <div id="stage-list" class="stage-list"></div>
+      <select id="stage-more"><option value="">More stages…</option></select>
+    </section>
+    <section id="replay-sec">
+      <h3>Replay <span class="hint">or drop a .slp on the stage</span></h3>
+      <select id="rp-dir" title="Replay folder"></select>
+      <select id="rp-file" title="Replay file"><option value="">Choose a replay…</option></select>
+      <div id="rp-info" class="muted small"></div>
+      <div id="rp-moments" data-feature="moments"></div>
+    </section>
+    <section>
+      <h3>Characters <span class="hint">drag onto the stage</span></h3>
+      <div id="cast" class="cast"></div>
+    </section>
+    <section class="help">
+      <h3>Controls</h3>
+      <ul>
+        <li><b>Drag</b> a character to move; snaps to floors, platforms and ledges</li>
+        <li><b>Alt</b> while dragging: no snapping</li>
+        <li><b>Wheel</b> zoom · <b>right-drag</b> pan · <b>0</b> fit</li>
+        <li><b>←→↑↓</b> nudge 0.1 (Shift 1.0) · <b>F</b> flip</li>
+        <li><b>PgUp/PgDn</b> percent ±1 (Shift ±10) · <b>Del</b> remove</li>
+      </ul>
+    </section>
+  </aside>
+
+  <section id="stagewrap">
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="rp-bar" hidden>
+      <button id="rp-prev" title="Previous frame (,)  Shift: 10">◀</button>
+      <button id="rp-play" title="Play / pause">▶</button>
+      <button id="rp-next" title="Next frame (.)  Shift: 10">▶|</button>
+      <input id="rp-slider" type="range" step="1" list="rp-ticks"><datalist id="rp-ticks"></datalist>
+      <span id="rp-frame" class="mono"></span>
+      <button id="rp-use" class="primary" title="Turn this replay frame into the scenario">Use this frame</button>
+      <button id="rp-exact" title="Re-simulate the replay in the engine up to this frame: the exact game state, frozen, ready to step or search">Exact in engine</button>
+      <button id="rp-review" data-feature="review" title="For every moment of this replay: the exact state, an engine search, and what the player did ranked against it (minutes per moment; verdicts appear in the moments list as they come)">Review</button>
+      <button id="rp-close" title="Close the replay">×</button>
+    </div>
+    <div id="readout"></div>
+    <div id="toast"></div>
+  </section>
+
+  <aside id="right">
+    <section id="inspector">
+      <h3>Inspector</h3>
+      <div id="insp-empty" class="muted">Select or drop a character.</div>
+      <form id="insp" hidden autocomplete="off">
+        <div class="row"><label>Character</label><select name="character"></select></div>
+        <div class="row"><label>Port</label><select name="port"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        <div class="row"><label>State</label><select name="preset"></select></div>
+        <div class="row" id="row-ledge-grab" hidden title="How the fighter reached the ledge. The grab keeps the collision box's bottom it had just before (10 frames, then the double jump keeps it 10 more), so it changes the ledgedash: from a fall Fox gets 15 frames of GALINT, straight from the stage 14; out of up-B Peach gets 9 (parasol dash) and Falcon 18 (apex grab, jump-on)."><label>Ledge grab</label><select name="ledge_grab"><option value="fall">fell onto it (recovering)</option><option value="quick">straight from the stage</option><option value="upb">out of up-B (parasol dash, apex grabs)</option></select></div>
+        <div class="row two"><label>X</label><input name="x" type="number" step="0.01"><label>Y</label><input name="y" type="number" step="0.01"></div>
+        <div class="row"><label>Facing</label><select name="facing"><option value="1">Right →</option><option value="-1">← Left</option></select></div>
+        <div class="row"><label>Percent</label><input name="percent" type="number" min="0" max="999" step="1"><input name="percent_range" type="range" min="0" max="200" step="1"></div>
+        <div class="row two"><label>Stocks</label><input name="stocks" type="number" min="1" max="4"><label>Jumps used</label><input name="jumps_used" type="number" min="0" max="6"></div>
+        <div class="row"><label>Shield</label><input name="shield" type="number" min="0" max="60" step="0.1"></div>
+        <details>
+          <summary>Fine tuning</summary>
+          <div class="row"><label>Action state</label><select name="action_state"></select></div>
+          <div class="row"><label>Anim frame</label><input name="frame" type="number" min="0" step="1"></div>
+          <div class="row two"><label>Self vx</label><input name="svx" type="number" step="0.001"><label>vy</label><input name="svy" type="number" step="0.001"></div>
+          <div class="row two"><label>KB vx</label><input name="kvx" type="number" step="0.001"><label>vy</label><input name="kvy" type="number" step="0.001"></div>
+          <div class="row two"><label>Hitlag</label><input name="hitlag" type="number" min="0" step="1"><label>Hitstun</label><input name="hitstun" type="number" min="0" step="1"></div>
+          <div class="row two"><label>Intangible</label><input name="intangible" type="number" min="0" step="1"><label>Ledge intang.</label><input name="ledge_intangible" type="number" min="0" step="1"></div>
+          <p class="muted small">Exact values are written into the engine when the scenario is sent; the stage view shows an approximation of hang offsets until then.</p>
+        </details>
+        <div class="row" data-feature="search"><label>Focus</label><label class="inline"><input name="focus" type="checkbox"> analyze options for this character</label></div>
+        <div class="row actions"><button type="button" id="btn-remove" class="danger">Remove</button></div>
+      </form>
+    </section>
+    <section>
+      <h3>Notes</h3>
+      <textarea id="sc-notes" rows="3" placeholder="What is this moment? (e.g. 'Sheik bad ledgegrab, Fox standing just inside')"></textarea>
+    </section>
+    <section id="search-sec" data-feature="search">
+      <h3>Engine search <span class="hint">brute force in the real game</span></h3>
+      <div class="row actions" style="justify-items:start">
+        <div class="group"><button id="btn-search" class="primary" title="Run every option of the focus character in the engine">Search</button>
+        <select id="sel-search" title="Open an earlier search"><option value="">Earlier results…</option></select></div>
+        <div class="row"><label for="sel-situation">Situation</label><select id="sel-situation" title="Detected from the scenario unless you pick one; DI and survival is only run when picked">
+          <option value="">detect from the scenario</option><option value="di">DI and survival (focus is hit)</option>
+          <option value="cc">crouch cancel (focus crouches)</option><option value="ledge">ledge</option><option value="shield">out of shield</option><option value="shield pressure">shield pressure (opponent shields)</option><option value="techchase">tech chase</option>
+          <option value="edgeguard">edgeguard</option><option value="recovery">recovery</option><option value="throw">throw follow-ups</option><option value="neutral">neutral (both standing apart)</option></select></div>
+      </div>
+      <div id="search-status" class="muted small">Pick the focus character, then search: the situation (ledge, shield or shield pressure, tech chase, edgeguard, recovery, throw, neutral) is detected.</div>
+      <div id="search-body"></div>
+    </section>
+    <section id="analysis">
+      <h3>Analysis</h3>
+      <div id="analysis-body" class="muted">To engine boots the real game with this scenario, frozen; the engine's own positions show here.</div>
+    </section>
+    <section id="kb-sec" data-feature="kb">
+      <h3>Knowledge <span class="hint">community claims, checked against the game</span></h3>
+      <div class="row"><input id="kb-q" placeholder="ledgedash, shine, tech chase…" title="Words the claim must contain">
+        <select id="kb-status" title="Verification status"><option value="">any status</option><option value="consistent">agrees with the game</option><option value="contradicted">contradicted</option><option value="unverified">not verified yet</option></select></div>
+      <label class="small"><input type="checkbox" id="kb-scene" checked> only the characters in this scenario</label>
+      <div id="kb-body" class="muted small">Search what the community has written (SmashWiki, public guides, FightCore), with each claim's check against the engine.</div>
+    </section>
+  </aside>
+</main>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

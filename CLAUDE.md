@@ -32,6 +32,7 @@ python scripts/mcp_smoke.py                  # MCP tools; skips what setup has n
 python -m ssbm.sim check                     # after any change to the workers, hooks or layouts
 python -m ssbm.app eval --set dev            # after changing the app's seeds or routing rules
 python scripts/app/gui_smoke.py              # the GUI's server, jobs and pages
+python scripts/studio_smoke.py --engine     # the scenario studio (python -m ssbm.studio), Playwright
 python scripts/app/build.py --check          # what melee.exe would bundle
 ```
 

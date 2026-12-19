@@ -149,6 +149,22 @@ builds one at a time as child processes that can be cancelled. Engines are never
 
 `scripts/app/build.py` packs all of it, with Python and NumPy, into the one `melee.exe`.
 
+### 9. Scenario Studio (`ssbm/studio`)
+
+A separate local web app (`python -m ssbm.studio`, 127.0.0.1:8740) for building one moment by hand. The page draws
+the stage's collision lines and each fighter's size from the ground truth, snaps a dropped fighter to floors,
+platforms and ledges, and edits a scenario (`ssbm/scenario.py`: stage, players, state presets, percents, velocities,
+timers). To engine hands it to `ssbm/engine/session.py`, one visible Dolphin kept between applies: it boots the match
+once, keeps a base savestate, and writes each scenario in with `ssbm/engine/apply.py`, frozen. Step, play and reset
+work on that session. Replays come in through `ssbm/replay/convert.py` (any frame as a scenario) and
+`ssbm/replay/resim.py` (Exact in engine: the replay re-simulated to that frame, verified against the recording, and
+the session parked on it).
+
+The server has an extension point: a module named `ssbm/<package>/studio_<topic>.py` is found by file name and adds
+routes and a feature name with `route()`; the page shows a panel (Analyze, an option search, a replay's moments, a
+knowledge panel) only when `/api/meta` lists its feature. The studio in this repository ships the editor, replays
+and the engine session, with none of those panels.
+
 ## Where Data Lives
 
 | Path | What | Made By |
@@ -177,6 +193,8 @@ None of `data/`, `external/` or `local.toml` is ever committed.
   to), seeds in `seeds.json`, wording in `say.py`. It shows up in the Ask box, the terminal menus and the GUI forms.
   Run the `dev` evaluation sets, and leave the held-out sets alone.
 - **A new character nickname or piece of slang.** One string in `lexicon.py`.
+- **A studio panel.** A `ssbm/<package>/studio_<topic>.py` module that calls `ssbm.studio.server.route()` for its
+  routes (long work through `start_job`), plus an element with `data-feature` in `ssbm/studio/static/index.html`.
 - **A new engine capability.** If it changes a worker, a hook or a layout, it is not done until
   `python -m ssbm.sim check` passes. Add a case to `ssbm/sim/check.py` that exercises it on both engines.
 - **Another platform.** The code is Windows first: Dolphin control, hidden windows and the file dialogs use Win32

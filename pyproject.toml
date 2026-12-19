@@ -29,6 +29,7 @@ lincorp-labs = "ssbm.app.__main__:main"     # python -m ssbm.app: the GUI (or --
 melee-doctor = "ssbm.doctor:main"           # python -m ssbm.doctor
 melee-mcp = "ssbm.mcp.__main__:main"        # python -m ssbm.mcp
 melee-sim = "ssbm.sim.__main__:main"        # python -m ssbm.sim
+melee-studio = "ssbm.studio.__main__:main"  # python -m ssbm.studio: the scenario studio
 melee-clips = "ssbm.clips.__main__:main"    # python -m ssbm.clips (needs the clips extra)
 
 [tool.setuptools.dynamic]
@@ -38,4 +39,9 @@ version = {attr = "ssbm.app.VERSION"}
 include = ["ssbm*"]
 
 [tool.setuptools.package-data]
-ssbm = ["app/*.json", "app/gui/static/*"]
+ssbm = ["app/*.json", "app/gui/static/*", "studio/static/*"]
+
+[tool.ruff.lint.per-file-ignores]
+# the worker runs inside Dolphin with ssbm/engine/worker_core.py embedded as the module W, and Felk's runner awaits at
+# the top level (felk.worker_script)
+"ssbm/engine/felk_worker.py" = ["F821", "F704", "PLE1142"]

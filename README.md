@@ -1,5 +1,7 @@
 # Lincorp Labs
 
+[![CI](https://github.com/Lincorp-Labs/lincorp-labs/actions/workflows/ci.yml/badge.svg)](https://github.com/Lincorp-Labs/lincorp-labs/actions/workflows/ci.yml)
+
 Ask Super Smash Bros. Melee questions in plain English and get answers from the real game engine, running on your own
 PC. "What percent does Puff's Rest kill Fox", "can I crouch under Falcon's grab", "is my back air safe on Marth's shield":
 each one is set up in the game, run frame by frame, and read back as a short answer.
@@ -7,6 +9,8 @@ each one is set up in the game, run frame by frame, and read back as a short ans
 Under the app is a toolkit you can build on: a scripted engine harness (Dolphin and a fast emulator-free build of the
 game's own logic), frame data measured from your own disc, a Slippi replay parser and frame cache, and an MCP server
 that hands all of it to Claude Code as one-line tool calls. New to the terms? See the [Glossary](docs/FAQ.md#glossary).
+
+![The app answering a question in the browser](docs/media/app.png)
 
 ## Download And Run
 
@@ -40,6 +44,22 @@ engine. The second opens the clickable app in your browser, on your own machine 
 numbered menus instead. The third asks one question from the shell. `python -m ssbm.doctor` on its own changes nothing
 and lists what works and the exact fix for anything missing.
 
+## Scenario Studio
+
+```bash
+python -m ssbm.studio --open
+```
+
+Build a moment by hand: drag characters onto a stage, where they snap to floors, platforms and ledges, then set
+percent, state, facing, velocities and timers. Press To engine and the real game boots with that exact moment, frozen.
+From there you can step it a frame at a time, play it, and reset to the start. Open a Slippi replay to scrub through it
+and turn any frame into a scenario, or use Exact in engine to re-simulate the replay up to that frame for the precise
+game state. Scenarios save as JSON under `scenarios/`.
+
+![Scenario Studio: Fox on the ledge, Marth on stage, sent to the engine with its live hurtboxes](docs/media/studio.png)
+
+## Claude Code
+
 In Claude Code, open the folder and ask: `.mcp.json` registers the `melee` tools and the `melee-question` skill tells
 Claude how to use them.
 
@@ -59,6 +79,7 @@ first attempt. The table says which is which.
 | On-shield tables, the exchange tool, stage geometry | Solid | `ssbm/analysis` |
 | The app's menus and plain-English router, the one-file build | Solid | `ssbm/app`, `scripts/app` |
 | The clickable GUI | Experimental | First release |
+| Scenario Studio | Experimental | Dolphin only; `python scripts/studio_smoke.py` |
 | Ledgedash search and input tightness | Experimental | Narrow coverage, see the tool notes |
 | Pokemon Stadium transformations | Experimental | Dolphin only |
 | Ranked game download and the replay detectors | Experimental | The detectors are heuristics |
