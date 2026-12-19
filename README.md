@@ -45,8 +45,11 @@ python -m ssbm.app ask "can i crouch under falcon's grab"
 
 The first line reads your disc image (it is never written to), fetches the pinned pieces it needs and builds the fast
 engine. The second opens the clickable app in your browser, on your own machine only; add `--terminal` for the
-numbered menus instead. The third asks one question from the shell. `python -m ssbm.doctor` on its own changes nothing
-and lists what works and the exact fix for anything missing.
+numbered menus instead. The third asks one question from the shell. `python -m ssbm.doctor` on its own changes
+nothing and lists what works and the exact fix for anything missing.
+
+Not sure what to ask, or what it can do? The [examples](examples/README.md) folder has questions of every kind, sorted
+by what you want to know, each with the real answer it gets.
 
 ## Scenario Studio
 
@@ -104,6 +107,7 @@ committed. This project is not affiliated with Nintendo or HAL Laboratory. See [
 
 ## Read More
 
+- [Examples](examples/README.md): what it can do and what to ask first, with real answers
 - [Getting Started](docs/SETUP.md): setup stage by stage, and what works at each one
 - [Architecture](docs/ARCHITECTURE.md): how the engine, the sim, the tools, the app and the GUI fit, for builders
 - [Tools Reference](docs/TOOLS.md): every MCP tool in one line, with its arguments

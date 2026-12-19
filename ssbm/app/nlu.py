@@ -483,7 +483,10 @@ def _finish(intent: str, args: dict, question: str, toks: list, ents: list, sets
                if s.required and s.kind != "TEXT" and args.get(s.name) in (None, "")]
     kinds = {s.name: s.kind for s in I.INTENTS[intent].slots}
     open_chars = [m for m in missing if kinds[m] == "CHAR"]
-    if MAIN and len(open_chars) == 1 and MAIN not in args.values():
+    # a ditto ("when does marth's fsmash kill me" from a Marth main): the main is named, and "me" is the other role
+    covered = {j for e in ents for j in range(e.i, e.i + e.n)}
+    ditto = any(t in ME_WORDS and j not in covered for j, t in enumerate(toks))
+    if MAIN and len(open_chars) == 1 and (MAIN not in args.values() or ditto):
         args[open_chars[0]] = MAIN                           # the one role nobody was named for is the user's own
         missing.remove(open_chars[0])
     return Routed(intent, args, how, score, near, missing, note)

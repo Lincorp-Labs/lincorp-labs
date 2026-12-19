@@ -310,12 +310,18 @@ def _who_line(a: dict, set_: str, d: dict, what: str, ref_name: str | None = Non
             f"replay set '{set_}' (what these players did then, not a recommendation).")
 
 
+def _ledge_word(k) -> str:
+    """What came after hanging on the ledge: falling there is letting go (a drop, the start of a ledgedash or a stall)."""
+    return "let go (drop)" if k == "Fall" else state_word(k)
+
+
 def _groups(d: dict, words=state_word, key_extra: str | None = None, top: int = 8, ref: dict | None = None) -> str:
     total = d.get("events", 0)
     rg, rt = (ref or {}).get("groups") or {}, (ref or {}).get("events", 0)
     rows = []
     for k, g in list((d.get("groups") or {}).items())[:top]:
-        row = [words(k), g["n"], _share(g["n"], total)]
+        # a group key of None: nothing came next inside the window (the game ended first)
+        row = [words(k) if k not in (None, "None") else "nothing (the game ended)", g["n"], _share(g["n"], total)]
         if key_extra and isinstance(g.get(key_extra), dict) and "median" in g[key_extra]:
             row.append(num(g[key_extra]["median"]))
         elif key_extra:
@@ -341,7 +347,7 @@ def replay(intent: str, a: dict, r: dict) -> str:
         return _who_line(a, set_, d, "landing from a knockdown", ref_name) + "\n" + _groups(d, ref=ref)
     if intent == "replay_ledge":
         return (_who_line(a, set_, d, "hanging on the ledge, what came next", ref_name) + "\n"
-                + _groups(d, key_extra="act_at", ref=ref))
+                + _groups(d, words=_ledge_word, key_extra="act_at", ref=ref))
     out = d.get("overall", {}).get("out", {})
     rout = (ref or {}).get("overall", {}).get("out", {})
     who = "you were" if set_ == "mine" else f"{nm(a.get('char'))} was"

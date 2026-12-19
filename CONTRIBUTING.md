@@ -61,6 +61,8 @@ melee-sim-light (`REV` in `scripts/simlight/build.sh` for the WSL build, and `MS
   `scripts/mcp_smoke.py`, or a `smoke(check)` function in your module, and a line in `docs/TOOLS.md`.
 - A new engine case for the Dolphin versus sim comparison: `cases()` in `ssbm/sim/check.py`, built from
   `ssbm/engine/setups.py`.
+- A new example: a question in `examples/catalog.json`, then `python examples/capture.py --only NN` to capture
+  its real answer into the page.
 - A finding you measured: a section in `NOTES.md`, in the format its header describes. The `lookup` tool reads it.
 
 `docs/ARCHITECTURE.md` explains how the layers fit before you start.

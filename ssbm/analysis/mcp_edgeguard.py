@@ -242,6 +242,8 @@ def _summary(lib, rows: list, percents: list) -> tuple[dict, dict | None]:
 
 
 def _headline(move: str, a: str, v: str, where: str, fams: dict, percents: list) -> str:
+    from ..scenario import CAST
+    a, v = CAST.get(a, a), CAST.get(v, v)                  # names, not codes, in the sentence
     top = f"{max(percents):g}%"
     reach = [f for f, x in fams.items() if x.get("reached")]
     kill = sorted(((x["kills"][top], f) for f, x in fams.items() if x.get("reached") and x["kills"].get(top)),
