@@ -18,6 +18,12 @@ The code runs from that folder, not from inside the .exe, because it finds its d
 workers are files Dolphin and WSL open by path, and helpers start `python -m module` children: the .exe answers
 those itself (`melee.exe -m ssbm.doctor`, `melee.exe script.py`, and `melee.exe --ssbm-sim-worker ...` for a sim
 built on Windows), so no Python needs to be installed.
+
+Developing without Python: put melee.exe in the root of a source checkout (a git clone, or the repository's ZIP from
+GitHub, unpacked). It sees ssbm/ and pyproject.toml next to itself and runs that folder's own code: nothing is unpacked
+over it and its tracked files are left alone, so `melee.exe -m ssbm.doctor setup`, `melee.exe scripts/mcp_smoke.py`
+and the app all run your edits. The .exe's Python carries the standard-library modules the shipped code imports, and
+numpy; a change that imports anything else needs a real Python.
 """
 import multiprocessing
 import os
@@ -29,6 +35,20 @@ from pathlib import Path
 
 def exe_dir() -> Path:
     return Path(sys.executable).resolve().parent
+
+
+def is_checkout(d: Path) -> bool:
+    return (d / "ssbm" / "__init__.py").is_file() and (d / "pyproject.toml").is_file() and not (d / "BUILD").exists()
+
+
+def source_home() -> Path | None:
+    """The source checkout this .exe runs in place of its own payload, or None. MELEE_SOURCE carries it to children."""
+    env = os.environ.get("MELEE_SOURCE")
+    if env:
+        return Path(env)
+    if os.environ.get("MELEE_HOME"):
+        return None
+    return exe_dir() if is_checkout(exe_dir()) else None
 
 
 def payload() -> Path:
@@ -140,12 +160,16 @@ def claude_files(h: Path) -> None:
 
 def main() -> int:
     multiprocessing.freeze_support()
-    h = Path(os.path.abspath(home()))
+    src = source_home()
+    h = Path(os.path.abspath(src or home()))
     # the children this process starts (python -m ..., sim workers, the file dialog) run with another working
     # directory and often several at once: they take this folder as given, without probing or resolving it again
     os.environ["MELEE_HOME"] = str(h)
-    unpack(h)
-    claude_files(h)
+    if src:
+        os.environ["MELEE_SOURCE"] = str(h)    # a checkout: its own code and files, nothing unpacked or rewritten
+    else:
+        unpack(h)
+        claude_files(h)
     sys.path.insert(0, str(h))
     os.environ.setdefault("MELEE_APP_DIR", str(exe_dir()))
     os.environ.setdefault("PYTHONUTF8", "1")

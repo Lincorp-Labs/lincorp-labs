@@ -51,6 +51,12 @@ DECOMP_ZIP = f"https://github.com/doldecomp/melee/archive/{DECOMP_REV}.zip"     
 # fetched when setup has to unpack Dolphin's .7z on a PC that has no 7-Zip
 SEVENZR_URL = "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe"
 SEVENZR_SHA256 = "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc"
+# Microsoft's C++ runtime: Dolphin.exe (built with Visual C++ 14.34) imports msvcp140*.dll, which its archive does not
+# carry; without them Windows refuses to start it. Microsoft's own installer (signed, checked before it runs) puts them
+# in System32; it asks for Windows' permission once.
+VC_DLLS = ("msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "msvcp140_atomic_wait.dll", "msvcp140_codecvt_ids.dll")
+VC_MIN = (14, 34)
+VC_REDIST_URL = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 WSL_TOOLS = ("gcc-13", "clang", "make", "git", "rsync", "python3")
 SIM_LIB = "~/melee-sim-light/build/melee_core/python-release/libmelee_core.so"   # ssbm.sim.ffi.LIB
 SIM_DATA = "~/.cache/ssbm-sim/data/raw"                                          # ssbm.sim.ffi.DATA
@@ -192,12 +198,81 @@ def dolphin_dir() -> Path:
     return Path(d) if Path(d).is_absolute() else (REPO / d).resolve()
 
 
+def file_version(p: Path) -> tuple[int, ...] | None:
+    """A Windows file's version (major, minor, build, private), or None."""
+    if os.name != "nt" or not p.is_file():
+        return None
+    import ctypes
+    v = ctypes.windll.version
+    n = v.GetFileVersionInfoSizeW(str(p), None)
+    if not n:
+        return None
+    buf = ctypes.create_string_buffer(n)
+    if not v.GetFileVersionInfoW(str(p), 0, n, buf):
+        return None
+    ptr, ln = ctypes.c_void_p(), ctypes.c_uint()
+    if not v.VerQueryValueW(buf, "\\", ctypes.byref(ptr), ctypes.byref(ln)) or not ptr.value:
+        return None
+    ms, ls = ctypes.cast(ptr, ctypes.POINTER(ctypes.c_uint32))[2:4]
+    return ms >> 16, ms & 0xFFFF, ls >> 16, ls & 0xFFFF
+
+
+def vc_runtime_missing() -> list[str]:
+    """The C++ runtime files Dolphin.exe needs that Windows would not find (in Dolphin's folder or System32, at
+    version VC_MIN or newer). Empty off Windows."""
+    if os.name != "nt":
+        return []
+    places = [dolphin_dir(), Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"]
+    return [n for n in VC_DLLS if not any((file_version(d / n) or (0,))[:2] >= VC_MIN for d in places)]
+
+
+def _vc_item() -> Item:
+    miss = vc_runtime_missing()
+    return Item("dolphin", "Microsoft C++ runtime (Dolphin needs it)", not miss,
+                "present" if not miss else "missing or too old: " + ", ".join(miss),
+                "" if not miss else f"python -m ssbm.doctor setup --dolphin   (runs Microsoft's installer, {VC_REDIST_URL}; "
+                                    "Windows asks for permission once)")
+
+
+def _fetch_vc_runtime() -> bool:
+    """Microsoft's Visual C++ Redistributable (x64): downloaded, its Authenticode signature checked to be Microsoft's
+    and valid, then run with /passive (a progress bar, no questions; Windows asks for permission)."""
+    import urllib.request
+    EXTERNAL.mkdir(parents=True, exist_ok=True)
+    exe = EXTERNAL / "vc_redist.x64.exe"
+    print(f"   downloading {VC_REDIST_URL}")
+    req = urllib.request.Request(VC_REDIST_URL, headers={"User-Agent": config.USER_AGENT})
+    tmp = exe.with_suffix(".part")
+    with urllib.request.urlopen(req, timeout=120) as r, tmp.open("wb") as f:
+        shutil.copyfileobj(r, f)
+    tmp.replace(exe)
+    ps = ("$s = Get-AuthenticodeSignature -LiteralPath $env:VC_EXE; "
+          "if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'O=Microsoft Corporation') { 'ok' } "
+          "else { 'bad ' + $s.Status }")
+    sig = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True,
+                         text=True, env={**os.environ, "VC_EXE": str(exe)}, creationflags=_NO_WINDOW)
+    if sig.stdout.strip() != "ok":
+        print(f"   the installer's signature is not Microsoft's ({sig.stdout.strip() or sig.stderr.strip()[:200]}): "
+              "not run. Install the Visual C++ Redistributable (x64) from microsoft.com by hand")
+        exe.unlink(missing_ok=True)
+        return False
+    print("   installing Microsoft's Visual C++ runtime: Windows will ask for permission once")
+    rc = subprocess.call([str(exe), "/install", "/passive", "/norestart"])
+    exe.unlink(missing_ok=True)
+    if rc not in (0, 1638, 3010):          # 1638: a newer one is installed; 3010: done, a restart is advised
+        print(f"   the installer stopped with code {rc} (1602: permission was refused). Run setup again to retry")
+        return False
+    return not vc_runtime_missing()
+
+
 def _dolphin(gt_ok: bool) -> list[Item]:
     d = dolphin_dir()
     ok = (d / "Dolphin.exe").exists() and (d / "python-embed").is_dir()
     out = [Item("dolphin", "Felk's scripting Dolphin", ok, _rel(d) + ("" if ok else ": no Dolphin.exe + python-embed"),
                 "" if ok else f"python -m ssbm.doctor setup --dolphin   (or unpack {DOLPHIN_ASSET} from {DOLPHIN_PAGE} "
                               f"into {_rel(EXTERNAL / 'dolphin-scripting')})")]
+    if os.name == "nt":
+        out.append(_vc_item())
     try:
         from .engine import codes
         kinds = codes.DEFAULT.split(",")
@@ -390,6 +465,14 @@ def ready(items: list[Item]) -> dict[str, str]:
     return out
 
 
+def _cmd(text: str) -> str:
+    """A fix as this PC runs it: inside melee.exe there is no `python`, the .exe answers `-m` and script paths itself."""
+    if not getattr(sys, "frozen", False):
+        return text
+    import re
+    return re.sub(r"\bpython (?=-m |scripts[/\\])", "melee.exe ", text)
+
+
 def report(items: list[Item]) -> str:
     lines = [f"doctor: {REPO}", ""]
     for s, title in STAGES.items():
@@ -397,14 +480,14 @@ def report(items: list[Item]) -> str:
         for i in (x for x in items if x.stage == s):
             lines.append(f"  {'ok  ' if i.ok else 'MISS' if i.needed else 'note'}  {i.name}: {i.detail}")
             if i.fix and not i.ok:
-                lines.append(f"        fix: {i.fix}")
+                lines.append(f"        fix: {_cmd(i.fix)}")
         lines.append("")
     rd = ready(items)
     lines.append("Works now: " + (", ".join(s for s in STAGES if s != "base" and not rd[s]) or "nothing yet"))
     todo = [s for s in STAGES if rd[s]]
     if todo:
         lines.append("Not yet:   " + ", ".join(todo))
-        lines.append(f"Next:      {rd[todo[0]].split(' -> ')[-1]}")
+        lines.append(f"Next:      {_cmd(rd[todo[0]].split(' -> ')[-1])}")
     return "\n".join(lines)
 
 
@@ -592,6 +675,12 @@ def setup(iso: str | None = None, dolphin: bool = False, sim: bool = False) -> i
             _fetch_dolphin()
         except OSError as e:
             print(f"   download failed ({e}): get {DOLPHIN_ASSET} from {DOLPHIN_PAGE}")
+    if dolphin and vc_runtime_missing():
+        _say("Microsoft's Visual C++ runtime (Dolphin cannot start without it)")
+        try:
+            _fetch_vc_runtime()
+        except OSError as e:
+            print(f"   download or install failed ({e}): install the Visual C++ Redistributable (x64) from microsoft.com")
     if _iso().ok and all(i.ok for i in _decomp() if i.needed):
         for item, mod, args in zip(_generated(), ("ssbm.gt.fighters", "ssbm.gt.stages", "ssbm.gt.common"),
                                    (["export"], ["export"], [])):

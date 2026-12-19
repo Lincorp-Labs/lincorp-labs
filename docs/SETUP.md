@@ -15,9 +15,26 @@ The first run asks two things: which character you play, and where your disc ima
 the source install below, step by step, and tells you in plain words if a step did not work. Run it again at any time:
 finished steps are skipped.
 
+## Working On The Code Without Python
+
+melee.exe can stand in for Python in a copy of this repository, so you can change the code with nothing installed.
+Download the repository (Code, then Download ZIP on GitHub, and unpack it; or clone it if you have Git), put
+`melee.exe` from a release in its top folder, next to `pyproject.toml`, and use it wherever these pages say `python`:
+
+```
+melee.exe -m ssbm.doctor setup --iso "D:/path/to/Melee.iso" --dolphin --sim
+melee.exe scripts/mcp_smoke.py
+melee.exe -m ssbm.app
+```
+
+In that folder the .exe runs the folder's own code, so your edits take effect at once; it unpacks nothing and changes
+no file of the repository. Claude Code started there uses it for the `melee` tools too (`scripts/mcp.cmd`). The one
+limit: its Python carries NumPy and the standard-library modules the code already uses, so a change that needs another
+package (or a standard module nothing imported before) needs a real Python install.
+
 ## From Source
 
-You need Python 3.12 or newer and Git.
+You need Python 3.12 or newer, and Git or the repository's ZIP.
 
 ```bash
 git clone <this repo> lincorp-labs

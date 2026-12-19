@@ -5,7 +5,8 @@ melee-sim-light, a Slippi replay parser and frame cache, the `melee` MCP server 
 (`python -m ssbm.app`, a browser GUI; `--terminal` for the menus). Start with `README.md`, then `docs/ARCHITECTURE.md`.
 
 A question about an in-game situation goes through the `melee-question` skill (`.claude/skills/melee-question`) and the
-MCP tools first; Python only for what a tool cannot express, on `ssbm.replay.corpus` and `ssbm.engine.quick`. Nothing
+MCP tools first; Python only for what a tool cannot express, on `ssbm.replay.corpus` and `ssbm.engine.quick`. When `python` is not
+installed and `melee.exe` sits in the repo root, run `melee.exe ARGS` wherever a doc says `python ARGS`. Nothing
 works before setup: `python -m ssbm.doctor` says what is missing, `docs/SETUP.md` how to fix it.
 
 ## Rules

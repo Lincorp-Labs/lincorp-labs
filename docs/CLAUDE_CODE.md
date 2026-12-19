@@ -5,8 +5,9 @@ below. This page is for people who like to ask questions in a Claude Code sessio
 
 ## What Is Wired Up
 
-`.mcp.json` registers the MCP server `melee` (`python -m ssbm.mcp.server`, over stdio, with the repo root on
-`PYTHONPATH`). Claude Code asks once whether to trust it. Its tools are the same functions the app and the shell use:
+`.mcp.json` registers the MCP server `melee` (`scripts/mcp.cmd`, over stdio: it runs `melee.exe -m ssbm.mcp.server`
+when melee.exe sits in the repo root, else `python -m ssbm.mcp.server` with the repo root on `PYTHONPATH`). Claude
+Code asks once whether to trust it. Its tools are the same functions the app and the shell use:
 
 ```
 python -m ssbm.mcp list                 # every tool with its arguments
@@ -30,7 +31,8 @@ claude
 ```
 
 Say yes when it asks to trust the folder and to use the `melee` server. Install Claude Code with
-`irm https://claude.ai/install.ps1 | iex` in PowerShell (it also needs Git for Windows).
+`irm https://claude.ai/install.ps1 | iex` in PowerShell (no Node.js and no admin rights needed; Git for Windows
+is optional).
 
 Claude Code can run on another provider's Anthropic-compatible gateway instead of a Claude login, by setting
 `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` before starting it. For example, Hatz AI documents its gateway at
@@ -44,8 +46,8 @@ least one replay set (docs/SETUP.md). The doctor names the step for each missing
 
 ## Good To Know
 
-- Python is the command `python` on your PATH (3.12 or newer). If yours is named differently, edit `command` in
-  `.mcp.json`.
+- Without melee.exe in the repo root, Python is the command `python` on your PATH (3.12 or newer). If yours is named
+  differently, edit `scripts/mcp.cmd`.
 - The server keeps engine scenes open between calls and closes them when the session ends. Keep to at most 8
   engines at once on one PC.
 - Nothing the tools do writes to your disc image or to Slippi Launcher's files.

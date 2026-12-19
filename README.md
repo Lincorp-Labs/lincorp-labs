@@ -16,8 +16,12 @@ that hands all of it to Claude Code as one-line tool calls. New to the terms? Se
 
 The repository holds source only. If a release offers `melee.exe`, put it in a folder of its own and open it: it needs
 no Python and no Git, keeps everything in a `melee-files` folder next to itself, and installs nothing anywhere else.
+The file is not code-signed, so Windows may say it protected your PC: choose More info, then Run anyway. The one thing
+setup may add to Windows is Microsoft's Visual C++ runtime, which Dolphin needs; most PCs already have it, and if yours
+does not, Windows asks your permission before Microsoft's installer runs.
 Without a release, build the same file yourself with `python scripts/app/build.py` (about a minute, result in
-`dist/app/melee.exe`), or run from source as below.
+`dist/app/melee.exe`), or run from source as below. To change the code without installing Python, put melee.exe in a
+copy of this repository and use it in place of `python` ([how](docs/SETUP.md#working-on-the-code-without-python)).
 
 You bring your own NTSC 1.02 disc image. First-run setup takes about 10 minutes and 1 GB.
 

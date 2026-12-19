@@ -19,4 +19,4 @@ How a question becomes an answer (nothing leaves the PC):
 """
 
 NAME = "Lincorp Labs"
-VERSION = "0.2.0"
+VERSION = "0.2.1"

@@ -2,9 +2,8 @@
   "mcpServers": {
     "melee": {
       "type": "stdio",
-      "command": "python",
-      "args": ["-m", "ssbm.mcp.server"],
-      "env": {"PYTHONPATH": ".", "PYTHONIOENCODING": "utf-8"}
+      "command": "cmd",
+      "args": ["/d", "/c", "scripts\\mcp.cmd"]
     }
   }
 }
